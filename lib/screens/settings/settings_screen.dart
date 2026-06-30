@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../config/env.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/notification_provider.dart';
 import '../../theme/app_theme.dart';
@@ -175,17 +174,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 : const Text('Salvar nova senha'),
                           ),
                         ),
-                        if (Env.skipAuth)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: Text(
-                              'Modo dev: alteração simulada localmente.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppTheme.textMuted.withValues(alpha: 0.9),
-                              ),
-                            ),
-                          ),
                       ],
                     ),
                   ),
@@ -217,7 +205,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   secondary: _IconBadge(icon: Icons.notifications_active_outlined),
                   title: const Text('Lembretes de formulários'),
                   subtitle: const Text(
-                    'Avisar formulários não respondidos e repetir a cada 24h',
+                    'Avisos no celular: conta aprovada e formulários novos',
                   ),
                   value: notifications.enabled,
                   activeTrackColor: AppTheme.primaryLight,

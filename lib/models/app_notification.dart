@@ -1,4 +1,4 @@
-enum NotificationType { formPending, formReminder }
+enum NotificationType { formPending, formReminder, accountApproved }
 
 class AppNotification {
   final String id;

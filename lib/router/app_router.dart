@@ -1,8 +1,9 @@
 import 'package:go_router/go_router.dart';
 
-import '../config/env.dart';
 import '../providers/auth_provider.dart';
 import '../screens/auth/login_screen.dart';
+import '../screens/auth/pending_validation_screen.dart';
+import '../screens/auth/register_screen.dart';
 import '../screens/forms/form_answer_screen.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/notifications/notifications_screen.dart';
@@ -15,21 +16,13 @@ class AppRouter {
   final AuthProvider authProvider;
 
   late final GoRouter router = GoRouter(
-    initialLocation: Env.skipAuth ? '/home' : '/auth/login',
+    initialLocation: '/auth/login',
     refreshListenable: authProvider,
     redirect: (context, state) {
-      if (Env.skipAuth) {
-        if (authProvider.loading) return null;
-        if (!authProvider.isAuthenticated &&
-            !state.matchedLocation.startsWith('/auth')) {
-          return '/auth/login';
-        }
-        return null;
-      }
-
       if (authProvider.loading) return null;
 
-      final isAuthRoute = state.matchedLocation.startsWith('/auth');
+      final location = state.matchedLocation;
+      final isAuthRoute = location.startsWith('/auth');
       final isLoggedIn = authProvider.isAuthenticated;
 
       if (!isLoggedIn && !isAuthRoute) return '/auth/login';
@@ -39,7 +32,32 @@ class AppRouter {
     routes: [
       GoRoute(
         path: '/auth/login',
-        builder: (context, state) => const LoginScreen(),
+        builder: (context, state) {
+          final cpf = state.uri.queryParameters['cpf'];
+          final approved = state.uri.queryParameters['approved'] == '1';
+          return LoginScreen(
+            initialCpf: cpf,
+            showApprovedMessage: approved,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/auth/register',
+        builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: '/auth/pending-validation',
+        builder: (context, state) {
+          final cpf = state.uri.queryParameters['cpf'] ?? '';
+          String? password;
+          final extra = state.extra;
+          if (extra is Map<String, dynamic>) {
+            password = extra['password'] as String?;
+          } else if (extra is Map) {
+            password = extra['password']?.toString();
+          }
+          return PendingValidationScreen(cpf: cpf, password: password);
+        },
       ),
       GoRoute(
         path: '/home',

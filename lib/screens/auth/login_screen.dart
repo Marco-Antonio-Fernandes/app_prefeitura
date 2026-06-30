@@ -1,30 +1,60 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../providers/alert_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/api_errors.dart';
+import '../../utils/cpf_utils.dart';
 import '../../widgets/generic_input.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({
+    super.key,
+    this.initialCpf,
+    this.showApprovedMessage = false,
+  });
+
+  final String? initialCpf;
+  final bool showApprovedMessage;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _emailController = TextEditingController();
+  final _cpfController = TextEditingController();
   final _passwordController = TextEditingController();
-  String? _emailError;
+  String? _cpfError;
   String? _passwordError;
   bool _loading = false;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.initialCpf != null) {
+      _cpfController.text = CpfUtils.format(widget.initialCpf!);
+    }
+    if (widget.showApprovedMessage) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Conta aprovada! Faça login para continuar.'),
+              backgroundColor: AppTheme.success,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      });
+    }
+  }
+
+  @override
   void dispose() {
-    _emailController.dispose();
+    _cpfController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -32,12 +62,11 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _validate() {
     var valid = true;
     setState(() {
-      _emailError = null;
+      _cpfError = null;
       _passwordError = null;
 
-      final email = _emailController.text.trim();
-      if (email.isEmpty || !email.contains('@')) {
-        _emailError = 'Email inválido';
+      if (!CpfUtils.isValid(_cpfController.text)) {
+        _cpfError = 'CPF inválido';
         valid = false;
       }
 
@@ -54,23 +83,24 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() => _loading = true);
     final auth = context.read<AuthProvider>();
-    final alert = context.read<AlertProvider>();
+    final cpf = CpfUtils.clean(_cpfController.text);
 
-    final success = await auth.login(
-      _emailController.text.trim(),
-      _passwordController.text,
-    );
+    final result = await auth.login(cpf, _passwordController.text);
 
     if (!mounted) return;
     setState(() => _loading = false);
 
-    if (success) {
-      context.go('/home');
-    } else if (!auth.isAuthenticated) {
-      alert.showAlert(
-        'Erro ao logar. Verifique suas credenciais e tente novamente.',
-        type: AlertType.error,
-      );
+    switch (result) {
+      case LoginResult.success:
+        context.go('/home');
+      case LoginResult.pendingValidation:
+        context.go(
+          '/auth/pending-validation?cpf=${Uri.encodeComponent(cpf)}',
+          extra: {'password': _passwordController.text},
+        );
+      case LoginResult.invalidCredentials:
+      case LoginResult.error:
+        break;
     }
   }
 
@@ -113,7 +143,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 6),
                     const Text(
-                      'Acesse sua conta municipal',
+                      'Entre com seu CPF',
                       style: TextStyle(
                         color: AppTheme.textSecondary,
                         fontSize: 15,
@@ -131,11 +161,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Column(
                         children: [
                           GenericInput(
-                            label: 'Email',
-                            controller: _emailController,
-                            placeholder: 'Digite seu email',
-                            error: _emailError,
-                            keyboardType: TextInputType.emailAddress,
+                            label: 'CPF',
+                            controller: _cpfController,
+                            placeholder: '000.000.000-00',
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              CpfInputFormatter(),
+                            ],
+                            error: _cpfError,
                           ),
                           GenericInput(
                             label: 'Senha',
@@ -177,6 +211,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         ],
                       ),
                     ),
+                    const SizedBox(height: 16),
+                    TextButton(
+                      onPressed: () => context.go('/auth/register'),
+                      child: const Text('Não tenho conta — Cadastrar'),
+                    ),
                   ],
                 ),
               ),
@@ -187,3 +226,4 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
+

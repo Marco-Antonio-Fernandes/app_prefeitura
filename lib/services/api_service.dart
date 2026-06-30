@@ -1,9 +1,8 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 
 import '../config/env.dart';
-import '../data/mock_data.dart';
 import '../models/form.dart';
+import '../utils/cpf_utils.dart';
 import 'storage_service.dart';
 
 class ApiService {
@@ -12,64 +11,65 @@ class ApiService {
         _dio = Dio(
           BaseOptions(
             baseUrl: Env.apiUrl,
-            connectTimeout: const Duration(seconds: 10),
-            receiveTimeout: const Duration(seconds: 10),
+            connectTimeout: const Duration(seconds: 15),
+            receiveTimeout: const Duration(seconds: 15),
             headers: {'Content-Type': 'application/json'},
           ),
         ) {
-    if (!Env.skipAuth) {
-      _dio.interceptors.add(
-        InterceptorsWrapper(
-          onRequest: (options, handler) async {
-            final token = await _storage.getToken();
-            if (token != null) {
-              options.headers['Authorization'] = 'Bearer $token';
-            }
-            handler.next(options);
-          },
-          onError: (error, handler) {
-            if (error.response?.statusCode == 401) {
-              // Token expirado — login novamente
-            }
-            handler.next(error);
-          },
-        ),
-      );
-    }
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) async {
+          final token = await _storage.getToken();
+          if (token != null) {
+            options.headers['Authorization'] = 'Bearer $token';
+          }
+          handler.next(options);
+        },
+        onError: (error, handler) {
+          handler.next(error);
+        },
+      ),
+    );
   }
 
   final StorageService _storage;
   final Dio _dio;
 
-  Future<void> _mockDelay() =>
-      Future.delayed(const Duration(milliseconds: 400));
-
   Future<Map<String, dynamic>> validateToken(String token) async {
-    if (Env.skipAuth) return {'valid': true};
     final response = await _dio.post('/auth/validate', data: {'token': token});
     return response.data as Map<String, dynamic>;
   }
 
-  Future<Map<String, dynamic>> login(String email, String password) async {
-    if (Env.skipAuth) {
-      await _mockDelay();
-      return {
-        'access_token': MockData.mockToken,
-        'user': MockData.guestUser.toJson(),
-      };
-    }
+  Future<Map<String, dynamic>> login(String cpf, String password) async {
     final response = await _dio.post(
       '/auth/login',
-      data: {'email': email, 'password': password},
+      data: {
+        'cpf': CpfUtils.clean(cpf),
+        'password': password,
+      },
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> register({
+    required String name,
+    required String email,
+    required String cpf,
+    required String password,
+  }) async {
+    final response = await _dio.post(
+      '/auth/register',
+      data: {
+        'name': name,
+        'email': email,
+        'cpf': CpfUtils.clean(cpf),
+        'password': password,
+      },
     );
     return response.data as Map<String, dynamic>;
   }
 
   Future<List<FormSummary>> fetchUserForms() async {
-    if (Env.skipAuth) {
-      await _mockDelay();
-      return MockData.formSummaries;
-    }
     final response = await _dio.get('/forms/user/my');
     final data = response.data as Map<String, dynamic>;
     final assigned = data['fromAssigned'] as List<dynamic>? ?? [];
@@ -79,10 +79,6 @@ class ApiService {
   }
 
   Future<FormDetail> fetchForm(String formId) async {
-    if (Env.skipAuth) {
-      await _mockDelay();
-      return MockData.formDetail(formId);
-    }
     final response = await _dio.get('/forms/$formId');
     return FormDetail.fromJson(response.data as Map<String, dynamic>);
   }
@@ -91,11 +87,6 @@ class ApiService {
     String formId,
     Map<String, String> answers,
   ) async {
-    if (Env.skipAuth) {
-      await _mockDelay();
-      debugPrint('[DEV] Respostas do formulário $formId: $answers');
-      return;
-    }
     final payload = {
       'answers': answers.entries
           .map((e) => {'questionId': e.key, 'value': e.value})
@@ -108,10 +99,6 @@ class ApiService {
     required String currentPassword,
     required String newPassword,
   }) async {
-    if (Env.skipAuth) {
-      await _mockDelay();
-      return;
-    }
     await _dio.post(
       '/auth/change-password',
       data: {

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../config/env.dart';
 import '../../models/form.dart';
 import '../../providers/notification_provider.dart';
 import '../../services/api_service.dart';
@@ -72,11 +71,7 @@ class _FormAnswerScreenState extends State<FormAnswerScreen> {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
             ),
-            content: Text(
-              Env.skipAuth
-                  ? 'Respostas salvas localmente (modo dev)'
-                  : 'Respostas enviadas!',
-            ),
+            content: const Text('Respostas enviadas com sucesso!'),
           ),
         );
         context.pop();

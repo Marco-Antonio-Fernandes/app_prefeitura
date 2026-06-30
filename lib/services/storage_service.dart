@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/answered_form.dart';
@@ -13,6 +14,48 @@ class StorageService {
   static const _notificationsKey = 'notifications';
   static const _notificationsEnabledKey = 'notificationsEnabled';
   static const _answeredRecordsKey = 'answeredRecords';
+  static const _pendingCpfKey = 'pendingValidationCpf';
+  static const _pendingPasswordKey = 'pendingValidationPassword';
+
+  static const _secureStorage = FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+  );
+
+  Future<String?> getPendingValidationCpf() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_pendingCpfKey);
+  }
+
+  Future<void> setPendingValidationCpf(String cpf) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_pendingCpfKey, cpf);
+  }
+
+  Future<void> clearPendingValidationCpf() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_pendingCpfKey);
+    await clearPendingValidationPassword();
+  }
+
+  Future<void> setPendingValidationPassword(String password) async {
+    await _secureStorage.write(key: _pendingPasswordKey, value: password);
+  }
+
+  Future<String?> getPendingValidationPassword() async {
+    return _secureStorage.read(key: _pendingPasswordKey);
+  }
+
+  Future<void> clearPendingValidationPassword() async {
+    await _secureStorage.delete(key: _pendingPasswordKey);
+  }
+
+  Future<void> setPendingValidationCredentials({
+    required String cpf,
+    required String password,
+  }) async {
+    await setPendingValidationCpf(cpf);
+    await setPendingValidationPassword(password);
+  }
 
   Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
@@ -31,6 +74,7 @@ class StorageService {
     await prefs.setString(_tokenKey, token);
     await prefs.setString(_userKey, jsonEncode(user.toJson()));
     await prefs.setBool(_loggedOutKey, false);
+    await clearPendingValidationCpf();
   }
 
   Future<void> clearSession() async {

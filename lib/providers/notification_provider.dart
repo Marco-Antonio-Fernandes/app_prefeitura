@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 
 import '../models/app_notification.dart';
 import '../models/form.dart';
+import '../services/background_worker.dart';
+import '../services/local_notification_service.dart';
+import '../services/notification_sync_service.dart';
 import '../services/storage_service.dart';
 import 'alert_provider.dart';
 
@@ -9,12 +12,17 @@ class NotificationProvider extends ChangeNotifier {
   NotificationProvider({
     StorageService? storage,
     AlertProvider? alertProvider,
+    NotificationSyncService? syncService,
+    LocalNotificationService? localNotifications,
   })  : _storage = storage ?? StorageService(),
+        _syncService = syncService ?? NotificationSyncService(),
+        _localNotifications =
+            localNotifications ?? LocalNotificationService.instance,
         _alertProvider = alertProvider;
 
-  static const reminderInterval = Duration(hours: 24);
-
   final StorageService _storage;
+  final NotificationSyncService _syncService;
+  final LocalNotificationService _localNotifications;
   AlertProvider? _alertProvider;
 
   List<AppNotification> _notifications = [];
@@ -35,61 +43,60 @@ class NotificationProvider extends ChangeNotifier {
     _notifications = await _storage.getNotifications();
     _loaded = true;
     notifyListeners();
+
+    if (_enabled && !kIsWeb) {
+      await _localNotifications.requestPermission();
+      await BackgroundWorker.schedule();
+    }
   }
 
   Future<void> setEnabled(bool value) async {
     _enabled = value;
     await _storage.setNotificationsEnabled(value);
     notifyListeners();
+
+    if (value && !kIsWeb) {
+      await _localNotifications.requestPermission();
+      await BackgroundWorker.schedule();
+    } else {
+      await BackgroundWorker.cancel();
+    }
   }
 
   Future<void> syncAssignedForms(List<FormSummary> forms) async {
     if (!_enabled) return;
 
-    final now = DateTime.now();
-    var changed = false;
+    final before = _notifications.length;
+    await _syncService.syncAssignedForms(forms, pushToDevice: !kIsWeb);
 
-    for (final form in forms) {
-      if (await _storage.isFormAnswered(form.idForm)) continue;
-
-      await _storage.ensureFormAssignedAt(form.idForm);
-      final lastNotified = await _storage.getLastNotifiedAt(form.idForm);
-      final shouldNotify = lastNotified == null ||
-          now.difference(lastNotified) >= reminderInterval;
-
-      if (!shouldNotify) continue;
-
-      final isReminder = lastNotified != null;
-      final notification = AppNotification(
-        id: '${form.idForm}_${now.millisecondsSinceEpoch}',
-        formId: form.idForm,
-        title: form.title,
-        message: isReminder
-            ? 'Lembrete: o formulário "${form.title}" ainda não foi respondido.'
-            : 'Novo formulário atribuído: "${form.title}".',
-        createdAt: now,
-        type: isReminder
-            ? NotificationType.formReminder
-            : NotificationType.formPending,
-      );
-
-      _notifications = [
-        notification,
-        ..._notifications.where((n) => n.formId != form.idForm || n.read),
-      ];
-      await _storage.setLastNotifiedAt(form.idForm, now);
-      changed = true;
-
-      _alertProvider?.showAlert(
-        notification.message,
-        type: AlertType.info,
-      );
+    _notifications = await _storage.getNotifications();
+    if (_notifications.length > before) {
+      final latest = _notifications.first;
+      _alertProvider?.showAlert(latest.message, type: AlertType.info);
     }
+    notifyListeners();
+  }
 
-    if (changed) {
-      await _storage.saveNotifications(_notifications);
+  Future<void> checkPendingApproval() async {
+    if (!_enabled) return;
+
+    final approved = await _syncService.checkPendingApproval(pushToDevice: !kIsWeb);
+    if (approved) {
+      _notifications = await _storage.getNotifications();
       notifyListeners();
+      _alertProvider?.showAlert(
+        'Sua conta foi validada pela prefeitura!',
+        type: AlertType.success,
+      );
     }
+  }
+
+  Future<void> syncInBackground() async {
+    if (!_enabled || kIsWeb) return;
+    await _syncService.checkPendingApproval();
+    await _syncService.fetchAndSyncForms();
+    _notifications = await _storage.getNotifications();
+    notifyListeners();
   }
 
   Future<void> markAsRead(String id) async {
@@ -108,5 +115,35 @@ class NotificationProvider extends ChangeNotifier {
     _notifications = await _storage.getNotifications();
     _enabled = await _storage.areNotificationsEnabled();
     notifyListeners();
+  }
+
+  Future<void> notifyAccountApproved({bool pushToDevice = true}) async {
+    final now = DateTime.now();
+    final notification = AppNotification(
+      id: 'account_approved_${now.millisecondsSinceEpoch}',
+      formId: '',
+      title: 'Conta aprovada',
+      message: 'Sua conta foi validada pela prefeitura. Você já pode entrar!',
+      createdAt: now,
+      type: NotificationType.accountApproved,
+    );
+
+    _notifications = [notification, ..._notifications];
+    await _storage.saveNotifications(_notifications);
+    notifyListeners();
+
+    if (pushToDevice && !kIsWeb) {
+      await _localNotifications.show(
+        id: 900001,
+        title: notification.title,
+        body: notification.message,
+        payload: 'accountApproved',
+      );
+    }
+
+    _alertProvider?.showAlert(
+      notification.message,
+      type: AlertType.success,
+    );
   }
 }

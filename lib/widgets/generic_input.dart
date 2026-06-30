@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 
@@ -12,6 +13,7 @@ class GenericInput extends StatefulWidget {
     this.error,
     this.isRequired = false,
     this.keyboardType,
+    this.inputFormatters,
   });
 
   final String label;
@@ -21,6 +23,7 @@ class GenericInput extends StatefulWidget {
   final String? error;
   final bool isRequired;
   final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   State<GenericInput> createState() => _GenericInputState();
@@ -62,6 +65,7 @@ class _GenericInputState extends State<GenericInput> {
           TextField(
             controller: widget.controller,
             keyboardType: widget.keyboardType,
+            inputFormatters: widget.inputFormatters,
             obscureText: widget.obscureText && !_visible,
             style: const TextStyle(color: AppTheme.textPrimary),
             decoration: InputDecoration(

@@ -69,7 +69,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     dateFormat: dateFormat,
                     onTap: () async {
                       await provider.markAsRead(n.id);
-                      if (context.mounted) {
+                      if (!context.mounted) return;
+                      if (n.type == NotificationType.accountApproved) {
+                        context.go('/auth/login?approved=1');
+                      } else {
                         context.push('/home/forms/${n.formId}');
                       }
                     },
@@ -132,7 +135,8 @@ class _NotificationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isReminder = notification.type == NotificationType.formReminder;
+              final isReminder = notification.type == NotificationType.formReminder;
+              final isAccount = notification.type == NotificationType.accountApproved;
 
     return Material(
       color: notification.read ? Colors.white : AppTheme.primarySoft,
@@ -162,9 +166,11 @@ class _NotificationTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
-                  isReminder
-                      ? Icons.schedule_outlined
-                      : Icons.assignment_outlined,
+                  isAccount
+                      ? Icons.verified_outlined
+                      : isReminder
+                          ? Icons.schedule_outlined
+                          : Icons.assignment_outlined,
                   color: AppTheme.primary,
                   size: 22,
                 ),

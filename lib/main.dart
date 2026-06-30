@@ -1,16 +1,24 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../config/env.dart';
 import 'providers/alert_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/notification_provider.dart';
 import 'router/app_router.dart';
+import 'services/background_worker.dart';
+import 'services/local_notification_service.dart';
+import 'services/notification_navigator.dart';
 import 'theme/app_theme.dart';
 import 'widgets/alert_overlay.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  if (!kIsWeb) {
+    await BackgroundWorker.init();
+  }
+
   runApp(const VozDoPovoApp());
 }
 
@@ -21,7 +29,7 @@ class VozDoPovoApp extends StatefulWidget {
   State<VozDoPovoApp> createState() => _VozDoPovoAppState();
 }
 
-class _VozDoPovoAppState extends State<VozDoPovoApp> {
+class _VozDoPovoAppState extends State<VozDoPovoApp> with WidgetsBindingObserver {
   late final AlertProvider _alertProvider;
   late final AuthProvider _authProvider;
   late final NotificationProvider _notificationProvider;
@@ -30,14 +38,56 @@ class _VozDoPovoAppState extends State<VozDoPovoApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+
     _alertProvider = AlertProvider();
     _authProvider = AuthProvider(alertProvider: _alertProvider);
     _authProvider.setAlertProvider(_alertProvider);
     _notificationProvider = NotificationProvider(alertProvider: _alertProvider);
     _notificationProvider.setAlertProvider(_alertProvider);
     _appRouter = AppRouter(_authProvider);
-    _authProvider.loadSession();
-    _notificationProvider.load();
+    _bootstrap();
+  }
+
+  Future<void> _bootstrap() async {
+    if (!kIsWeb) {
+      await LocalNotificationService.instance.init(
+        onTap: (payload) {
+          NotificationNavigator.storePayload(payload);
+          NotificationNavigator.navigatePending(_appRouter.router, _authProvider);
+        },
+      );
+    }
+
+    await _authProvider.loadSession();
+    await _notificationProvider.load();
+
+    if (!kIsWeb) {
+      final launchPayload =
+          await LocalNotificationService.instance.getLaunchPayload();
+      NotificationNavigator.storePayload(launchPayload);
+    }
+
+    if (mounted) {
+      NotificationNavigator.navigatePending(_appRouter.router, _authProvider);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _notificationProvider.syncInBackground().then((_) async {
+        await _authProvider.loadSession();
+        if (!mounted) return;
+        NotificationNavigator.navigatePending(_appRouter.router, _authProvider);
+      });
+    }
   }
 
   @override
@@ -75,44 +125,6 @@ class _VozDoPovoAppState extends State<VozDoPovoApp> {
                       child: Center(
                         child: CircularProgressIndicator(
                           color: AppTheme.primaryBlue,
-                        ),
-                      ),
-                    ),
-                  if (Env.skipAuth)
-                    Positioned(
-                      top: MediaQuery.of(context).padding.top + 4,
-                      left: 0,
-                      right: 0,
-                      child: Center(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                AppTheme.devBadge,
-                                AppTheme.primaryDark,
-                              ],
-                            ),
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppTheme.primary.withValues(alpha: 0.3),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: const Text(
-                            'MODO DEV — sem backend',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
                         ),
                       ),
                     ),
