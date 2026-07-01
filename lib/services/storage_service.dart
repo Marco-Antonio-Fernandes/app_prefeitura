@@ -208,4 +208,28 @@ class StorageService {
     final updated = all.map((n) => n.copyWith(read: true)).toList();
     await saveNotifications(updated);
   }
+
+  /// Remove todos os dados do usuário guardados neste aparelho.
+  Future<void> clearAllLocalUserData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final keysToRemove = prefs.getKeys().where(
+      (key) =>
+          key == _tokenKey ||
+          key == _userKey ||
+          key == _notificationsKey ||
+          key == _answeredRecordsKey ||
+          key == _pendingCpfKey ||
+          key == _notificationsEnabledKey ||
+          key.startsWith('answered_') ||
+          key.startsWith('assigned_') ||
+          key.startsWith('notified_'),
+    );
+
+    for (final key in keysToRemove) {
+      await prefs.remove(key);
+    }
+
+    await clearPendingValidationPassword();
+    await prefs.setBool(_loggedOutKey, true);
+  }
 }

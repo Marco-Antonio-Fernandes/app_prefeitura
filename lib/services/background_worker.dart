@@ -5,8 +5,8 @@ import 'local_notification_service.dart';
 import 'notification_sync_service.dart';
 import 'storage_service.dart';
 
-const backgroundTaskName = 'vozDoPovoBackgroundSync';
-const backgroundUniqueName = 'vozDoPovoPeriodicSync';
+const backgroundTaskName = 'paranavaiSemDorBackgroundSync';
+const backgroundUniqueName = 'paranavaiSemDorPeriodicSync';
 
 class BackgroundWorker {
   static Future<void> init() async {

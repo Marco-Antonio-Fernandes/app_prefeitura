@@ -19,17 +19,17 @@ Future<void> main() async {
     await BackgroundWorker.init();
   }
 
-  runApp(const VozDoPovoApp());
+  runApp(const ParanavaiSemDorApp());
 }
 
-class VozDoPovoApp extends StatefulWidget {
-  const VozDoPovoApp({super.key});
+class ParanavaiSemDorApp extends StatefulWidget {
+  const ParanavaiSemDorApp({super.key});
 
   @override
-  State<VozDoPovoApp> createState() => _VozDoPovoAppState();
+  State<ParanavaiSemDorApp> createState() => _ParanavaiSemDorAppState();
 }
 
-class _VozDoPovoAppState extends State<VozDoPovoApp> with WidgetsBindingObserver {
+class _ParanavaiSemDorAppState extends State<ParanavaiSemDorApp> with WidgetsBindingObserver {
   late final AlertProvider _alertProvider;
   late final AuthProvider _authProvider;
   late final NotificationProvider _notificationProvider;
@@ -102,7 +102,7 @@ class _VozDoPovoAppState extends State<VozDoPovoApp> with WidgetsBindingObserver
         listenable: _authProvider,
         builder: (context, _) {
           return MaterialApp.router(
-            title: 'Voz do Povo',
+            title: 'Paranavaí Sem Dor',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
             routerConfig: _appRouter.router,

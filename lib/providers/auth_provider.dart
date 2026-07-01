@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/user.dart';
 import '../services/api_service.dart';
+import '../services/background_worker.dart';
 import '../services/storage_service.dart';
 import '../utils/api_errors.dart';
 import '../utils/cpf_utils.dart';
@@ -268,5 +269,56 @@ class AuthProvider extends ChangeNotifier {
       'Logout realizado com sucesso',
       type: AlertType.info,
     );
+  }
+
+  Future<void> clearLocalData() async {
+    await _storage.clearAllLocalUserData();
+    await BackgroundWorker.cancel();
+    _token = null;
+    _user = null;
+    notifyListeners();
+    _alertProvider?.showAlert(
+      'Dados deste aparelho foram apagados.',
+      type: AlertType.success,
+    );
+  }
+
+  Future<DeleteAccountResult> deleteAccount(String password) async {
+    try {
+      await _api.deleteAccount(password);
+      await _storage.clearAllLocalUserData();
+      await BackgroundWorker.cancel();
+      _token = null;
+      _user = null;
+      notifyListeners();
+      _alertProvider?.showAlert(
+        'Conta excluída com sucesso.',
+        type: AlertType.success,
+      );
+      return DeleteAccountResult.success;
+    } on DioException catch (e) {
+      final code = e.response?.statusCode;
+      if (code == 401 || code == 400) {
+        _alertProvider?.showAlert(
+          extractApiMessage(e) ?? 'Senha incorreta',
+          type: AlertType.error,
+        );
+        return DeleteAccountResult.invalidPassword;
+      }
+      if (code == 404 || code == 405 || code == 501) {
+        return DeleteAccountResult.notAvailable;
+      }
+      _alertProvider?.showAlert(
+        _connectionMessage(e),
+        type: AlertType.error,
+      );
+      return DeleteAccountResult.error;
+    } catch (_) {
+      _alertProvider?.showAlert(
+        'Erro ao excluir conta',
+        type: AlertType.error,
+      );
+      return DeleteAccountResult.error;
+    }
   }
 }

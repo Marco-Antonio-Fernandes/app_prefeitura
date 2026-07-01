@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -117,13 +116,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: Column(
                   children: [
-                    SizedBox(
-                      height: 100,
-                      child: SvgPicture.asset(
-                        'assets/images/logo.svg',
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.asset(
+                        'assets/images/app_icon.png',
+                        height: 100,
                         fit: BoxFit.contain,
-                        placeholderBuilder: (_) => const Icon(
-                          Icons.account_balance,
+                        errorBuilder: (context, error, stackTrace) => const Icon(
+                          Icons.favorite_outline,
                           size: 64,
                           color: AppTheme.primary,
                         ),

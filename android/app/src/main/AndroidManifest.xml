@@ -5,7 +5,7 @@
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="voz_do_povo"
+        android:label="Paranavaí Sem Dor"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

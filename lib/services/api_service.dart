@@ -107,4 +107,22 @@ class ApiService {
       },
     );
   }
+
+  Future<void> deleteAccount(String password) async {
+    try {
+      await _dio.delete(
+        '/auth/me',
+        data: {'password': password},
+      );
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404 || e.response?.statusCode == 405) {
+        await _dio.delete(
+          '/auth/account',
+          data: {'password': password},
+        );
+      } else {
+        rethrow;
+      }
+    }
+  }
 }

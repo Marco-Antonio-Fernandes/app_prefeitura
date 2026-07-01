@@ -11,8 +11,8 @@ class LocalNotificationService {
 
   bool _initialized = false;
 
-  static const _channelId = 'voz_do_povo_default';
-  static const _channelName = 'Voz do Povo';
+  static const _channelId = 'paranavai_sem_dor_default';
+  static const _channelName = 'Paranavaí Sem Dor';
   static const _channelDescription =
       'Avisos de validação de conta e formulários';
 

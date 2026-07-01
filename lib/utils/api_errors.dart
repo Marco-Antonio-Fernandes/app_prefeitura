@@ -4,6 +4,13 @@ enum LoginResult { success, pendingValidation, invalidCredentials, error }
 
 enum RegisterResult { success, emailInUse, error }
 
+enum DeleteAccountResult {
+  success,
+  invalidPassword,
+  notAvailable,
+  error,
+}
+
 String? extractApiMessage(DioException error) {
   final data = error.response?.data;
   if (data is Map) {

@@ -1,43 +1,40 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  // Azuis principais
-  static const primary = Color(0xFF1565C0);
-  static const primaryDark = Color(0xFF0D47A1);
-  static const primaryLight = Color(0xFF42A5F5);
-  static const primarySoft = Color(0xFFE3F2FD);
-  static const primaryMuted = Color(0xFF90CAF9);
+  // Paranavaí Sem Dor — ciano, azul escuro, roxo
+  static const primary = Color(0xFF00AEEF);
+  static const primaryDark = Color(0xFF003366);
+  static const primaryLight = Color(0xFF4DC4F5);
+  static const primarySoft = Color(0xFFE0F7FF);
+  static const primaryMuted = Color(0xFF7EC8E3);
+  static const accentPurple = Color(0xFF7B52AB);
 
-  // Aliases legados
   static const primaryBlue = primary;
   static const lightBlue = primaryLight;
 
-  // Superfícies
-  static const background = Color(0xFFF4F8FC);
+  static const background = Color(0xFFF4FAFD);
   static const backgroundGray = background;
   static const surfaceCard = Colors.white;
-  static const surfaceElevated = Color(0xFFE8F4FD);
+  static const surfaceElevated = Color(0xFFE8F6FC);
 
-  // Texto
   static const textPrimary = Color(0xFF1E293B);
   static const textSecondary = Color(0xFF64748B);
   static const textMuted = Color(0xFF94A3B8);
 
-  // Utilitários
   static const danger = Color(0xFFEF5350);
   static const success = Color(0xFF43A047);
-  static const devBadge = Color(0xFF0288D1);
+  static const devBadge = Color(0xFF00AEEF);
 
   static const gradientHeader = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF1976D2), Color(0xFF0D47A1)],
+    colors: [Color(0xFF00AEEF), Color(0xFF003366)],
   );
 
   static const gradientBackground = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFFE3F2FD), Color(0xFFF8FBFF)],
+    colors: [Color(0xFFE0F7FF), Color(0xFFF8FCFF)],
   );
 
   static List<BoxShadow> cardShadow = [
@@ -53,14 +50,14 @@ class AppTheme {
         colorScheme: ColorScheme.fromSeed(
           seedColor: primary,
           primary: primary,
-          secondary: primaryLight,
+          secondary: accentPurple,
           surface: background,
           onPrimary: Colors.white,
           onSurface: textPrimary,
         ),
         scaffoldBackgroundColor: background,
         appBarTheme: const AppBarTheme(
-          backgroundColor: primary,
+          backgroundColor: primaryDark,
           foregroundColor: Colors.white,
           elevation: 0,
           centerTitle: true,

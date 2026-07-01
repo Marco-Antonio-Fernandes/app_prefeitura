@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -119,21 +118,22 @@ class _LoginScreenState extends State<LoginScreen> {
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: Column(
                   children: [
-                    SizedBox(
-                      height: 140,
-                      child: SvgPicture.asset(
-                        'assets/images/logo.svg',
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Image.asset(
+                        'assets/images/app_icon.png',
+                        height: 140,
                         fit: BoxFit.contain,
-                        placeholderBuilder: (_) => const Icon(
-                          Icons.account_balance,
+                        errorBuilder: (context, error, stackTrace) => const Icon(
+                          Icons.favorite_outline,
                           size: 80,
                           color: AppTheme.primary,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 12),
                     const Text(
-                      'Voz do Povo',
+                      'Paranavaí Sem Dor',
                       style: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.w800,

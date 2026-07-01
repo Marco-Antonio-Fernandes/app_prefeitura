@@ -8,6 +8,9 @@ import '../../models/user.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/storage_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/api_errors.dart';
+import '../../utils/cpf_utils.dart';
+import '../../widgets/generic_input.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -127,9 +130,434 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     dateFormat: dateFormat,
                   ),
                 ),
+              const SizedBox(height: 28),
+              _PrivacyDataSection(onDataCleared: _loadAnsweredForms),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PrivacyDataSection extends StatelessWidget {
+  const _PrivacyDataSection({required this.onDataCleared});
+
+  final VoidCallback onDataCleared;
+
+  void _showDataInfo(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: AppTheme.cardShadow,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primarySoft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.shield_outlined, color: AppTheme.primary),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text(
+                    'Seus dados no app',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            const _DataInfoItem(
+              icon: Icons.person_outline,
+              title: 'Conta',
+              description:
+                  'Nome, CPF, e-mail e status ficam no servidor da prefeitura.',
+            ),
+            const _DataInfoItem(
+              icon: Icons.phone_android_outlined,
+              title: 'Neste aparelho',
+              description:
+                  'Sessão de login, histórico local de formulários respondidos, '
+                  'notificações e preferências do app.',
+            ),
+            const _DataInfoItem(
+              icon: Icons.lock_outline,
+              title: 'Segurança',
+              description:
+                  'Senha nunca é exibida. Credenciais pendentes de validação '
+                  'ficam criptografadas só enquanto aguarda aprovação.',
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Você pode apagar os dados deste aparelho ou solicitar a exclusão '
+              'completa da conta abaixo.',
+              style: TextStyle(
+                color: AppTheme.textSecondary.withValues(alpha: 0.95),
+                height: 1.45,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmClearLocalData(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Limpar dados deste aparelho?'),
+        content: const Text(
+          'Isso apaga neste celular:\n'
+          '• sessão de login\n'
+          '• histórico local de formulários\n'
+          '• notificações e preferências\n\n'
+          'Sua conta na prefeitura continua existindo. '
+          'Você precisará entrar de novo.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Limpar dados'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    await context.read<AuthProvider>().clearLocalData();
+    if (!context.mounted) return;
+    onDataCleared();
+    context.go('/auth/login');
+  }
+
+  Future<void> _confirmDeleteAccount(BuildContext context) async {
+    final passwordController = TextEditingController();
+    final confirmController = TextEditingController();
+    var understood = false;
+    var loading = false;
+
+    final result = await showDialog<DeleteAccountResult>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final canSubmit = understood &&
+              !loading &&
+              passwordController.text.length >= 6 &&
+              confirmController.text == 'EXCLUIR';
+
+          return AlertDialog(
+            title: const Text('Excluir minha conta'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.danger.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppTheme.danger.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: const Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.warning_amber_rounded, color: AppTheme.danger),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Ação irreversível. Remove sua conta, respostas '
+                            'e dados associados no sistema da prefeitura.',
+                            style: TextStyle(
+                              color: AppTheme.textPrimary,
+                              height: 1.4,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  GenericInput(
+                    label: 'Confirme sua senha',
+                    controller: passwordController,
+                    obscureText: true,
+                    placeholder: 'Digite sua senha atual',
+                    isRequired: true,
+                  ),
+                  GenericInput(
+                    label: 'Digite EXCLUIR para confirmar',
+                    controller: confirmController,
+                    placeholder: 'EXCLUIR',
+                    isRequired: true,
+                  ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: understood,
+                    activeColor: AppTheme.danger,
+                    onChanged: loading
+                        ? null
+                        : (v) => setDialogState(() => understood = v ?? false),
+                    title: const Text(
+                      'Entendo que não poderei recuperar minha conta',
+                      style: TextStyle(fontSize: 13),
+                    ),
+                    controlAffinity: ListTileControlAffinity.leading,
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: loading ? null : () => Navigator.pop(ctx),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppTheme.danger,
+                ),
+                onPressed: canSubmit
+                    ? () async {
+                        setDialogState(() => loading = true);
+                        final deleteResult = await context
+                            .read<AuthProvider>()
+                            .deleteAccount(passwordController.text);
+                        if (ctx.mounted) Navigator.pop(ctx, deleteResult);
+                      }
+                    : null,
+                child: loading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Excluir conta'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    passwordController.dispose();
+    confirmController.dispose();
+
+    if (!context.mounted || result == null) return;
+
+    switch (result) {
+      case DeleteAccountResult.success:
+        onDataCleared();
+        context.go('/auth/login');
+      case DeleteAccountResult.notAvailable:
+        await _showDeletionFallback(context);
+      case DeleteAccountResult.invalidPassword:
+      case DeleteAccountResult.error:
+        break;
+    }
+  }
+
+  Future<void> _showDeletionFallback(BuildContext context) async {
+    final clearLocal = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Exclusão pelo app indisponível'),
+        content: const Text(
+          'O servidor ainda não permite excluir a conta diretamente pelo app.\n\n'
+          'Você pode:\n'
+          '1. Apagar todos os dados deste aparelho agora\n'
+          '2. Solicitar exclusão da conta entrando em contato com a prefeitura\n\n'
+          'Deseja apagar os dados locais deste celular?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Fechar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Apagar dados locais'),
+          ),
+        ],
+      ),
+    );
+
+    if (clearLocal == true && context.mounted) {
+      await _confirmClearLocalData(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.privacy_tip_outlined, size: 20, color: AppTheme.primary),
+            const SizedBox(width: 8),
+            const Text(
+              'Privacidade e dados',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.textPrimary,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.primarySoft),
+            boxShadow: AppTheme.cardShadow,
+          ),
+          child: Column(
+            children: [
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primarySoft,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.info_outline, color: AppTheme.primary),
+                ),
+                title: const Text('O que guardamos'),
+                subtitle: const Text('Veja onde seus dados ficam salvos'),
+                trailing: const Icon(Icons.chevron_right, color: AppTheme.textMuted),
+                onTap: () => _showDataInfo(context),
+              ),
+              const Divider(height: 1, indent: 72),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primarySoft,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.cleaning_services_outlined,
+                    color: AppTheme.primary,
+                  ),
+                ),
+                title: const Text('Limpar dados deste aparelho'),
+                subtitle: const Text(
+                  'Apaga histórico, notificações e sessão neste celular',
+                ),
+                trailing: const Icon(Icons.chevron_right, color: AppTheme.textMuted),
+                onTap: () => _confirmClearLocalData(context),
+              ),
+              const Divider(height: 1, indent: 72),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppTheme.danger.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.delete_forever_outlined, color: AppTheme.danger),
+                ),
+                title: const Text(
+                  'Excluir minha conta',
+                  style: TextStyle(color: AppTheme.danger, fontWeight: FontWeight.w600),
+                ),
+                subtitle: const Text(
+                  'Remove sua conta e dados no sistema da prefeitura',
+                ),
+                trailing: const Icon(Icons.chevron_right, color: AppTheme.danger),
+                onTap: () => _confirmDeleteAccount(context),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DataInfoItem extends StatelessWidget {
+  const _DataInfoItem({
+    required this.icon,
+    required this.title,
+    required this.description,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: AppTheme.primary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  description,
+                  style: const TextStyle(
+                    color: AppTheme.textSecondary,
+                    height: 1.4,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -148,6 +576,10 @@ class _UserCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cpf = user?.cpf;
+    final formattedCpf =
+        cpf != null && cpf.isNotEmpty ? CpfUtils.format(cpf) : null;
+
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -206,11 +638,11 @@ class _UserCard extends StatelessWidget {
             label: 'Email',
             text: user?.email ?? '',
           ),
-          if (user?.cpf != null)
+          if (formattedCpf != null)
             _InfoRow(
               icon: Icons.badge_outlined,
               label: 'CPF',
-              text: user!.cpf!,
+              text: formattedCpf,
             ),
           _InfoRow(
             icon: Icons.verified_outlined,
