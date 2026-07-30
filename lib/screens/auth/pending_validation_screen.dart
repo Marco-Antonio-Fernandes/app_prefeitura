@@ -108,9 +108,9 @@ class _PendingValidationScreenState extends State<PendingValidationScreen> {
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: AppTheme.logoBackground,
+        backgroundColor: AppTheme.background,
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -123,7 +123,7 @@ class _PendingValidationScreenState extends State<PendingValidationScreen> {
                       '/auth/login?cpf=${Uri.encodeComponent(widget.cpf)}',
                     ),
                     icon: const Icon(Icons.arrow_back),
-                    color: Colors.white,
+                    color: AppTheme.ink,
                   ),
                 ),
                 const Spacer(),

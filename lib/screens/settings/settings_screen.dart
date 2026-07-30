@@ -101,24 +101,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final notifications = context.watch<NotificationProvider>();
 
     return Scaffold(
-      backgroundColor: AppTheme.primaryDark,
       appBar: AppBar(
-        title: const Text('Configurações'),
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(gradient: AppTheme.gradientHeader),
-        ),
-        foregroundColor: Colors.white,
+        title: Text('Configurações', style: AppTheme.titleStyle(size: 20)),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),
         ),
       ),
-      body: Container(
-        decoration: const BoxDecoration(
-          color: AppTheme.background,
-          borderRadius: BorderRadius.only(topLeft: Radius.circular(28)),
-        ),
-        child: ListView(
+      body: ListView(
           padding: const EdgeInsets.all(20),
           children: [
             _SectionHeader(title: 'Conta', icon: Icons.person_outline),
@@ -219,7 +209,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ],
-        ),
       ),
     );
   }

@@ -40,9 +40,9 @@ class HeaderMenu extends StatelessWidget {
 
     switch (action) {
       case 'profile':
-        context.push('/home/profile');
+        context.go('/profile');
       case 'settings':
-        context.push('/home/settings');
+        context.push('/settings');
       case 'logout':
         await context.read<AuthProvider>().logout();
         if (context.mounted) context.go('/auth/login');
@@ -184,7 +184,7 @@ class CustomHeader extends StatelessWidget {
                   elevation: 2,
                   shadowColor: Colors.black.withValues(alpha: 0.35),
                   child: InkWell(
-                    onTap: () => context.push('/home/notifications'),
+                    onTap: () => context.push('/notifications'),
                     customBorder: const CircleBorder(),
                     child: const SizedBox(
                       width: 40,

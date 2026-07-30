@@ -111,9 +111,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: AppTheme.logoBackground,
+        backgroundColor: AppTheme.background,
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -126,7 +126,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       logoWidth: 240,
                       title: 'Criar conta',
                       showTitle: true,
-                      onDarkBackground: true,
+                      onDarkBackground: false,
                       subtitle:
                           'Após o cadastro, aguarde a validação. Você será notificado no celular quando liberado.',
                     ),

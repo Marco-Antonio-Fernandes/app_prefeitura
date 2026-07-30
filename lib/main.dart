@@ -110,9 +110,11 @@ class _ParanavaiSemDorAppState extends State<ParanavaiSemDorApp> with WidgetsBin
         listenable: _authProvider,
         builder: (context, _) {
           return MaterialApp.router(
-            title: 'Paranavaí Sem Dor',
+            title: 'PVAI Sem Dor',
             debugShowCheckedModeBanner: false,
-            theme: AppTheme.light,
+            theme: AppTheme.dark,
+            darkTheme: AppTheme.dark,
+            themeMode: ThemeMode.dark,
             routerConfig: _appRouter.router,
             builder: (context, child) {
               return Stack(

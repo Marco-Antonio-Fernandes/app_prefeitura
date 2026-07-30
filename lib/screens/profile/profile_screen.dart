@@ -49,24 +49,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final dateFormat = DateFormat('dd/MM/yyyy HH:mm');
 
     return Scaffold(
-      backgroundColor: AppTheme.primaryDark,
       appBar: AppBar(
-        title: const Text('Meu Perfil'),
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(gradient: AppTheme.gradientHeader),
-        ),
-        foregroundColor: Colors.white,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
-        ),
+        title: Text('Meu Perfil', style: AppTheme.titleStyle(size: 20)),
+        automaticallyImplyLeading: false,
       ),
-      body: Container(
-        decoration: const BoxDecoration(
-          color: AppTheme.background,
-          borderRadius: BorderRadius.only(topLeft: Radius.circular(28)),
-        ),
-        child: RefreshIndicator(
+      body: RefreshIndicator(
           color: AppTheme.primary,
           onRefresh: _loadAnsweredForms,
           child: ListView(
@@ -131,10 +118,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
               const SizedBox(height: 28),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.settings_outlined, color: AppTheme.brand),
+                title: const Text('Configurações'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/settings'),
+              ),
+              const Divider(),
               _PrivacyDataSection(onDataCleared: _loadAnsweredForms),
             ],
           ),
-        ),
       ),
     );
   }

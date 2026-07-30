@@ -4,9 +4,16 @@ import '../providers/auth_provider.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/pending_validation_screen.dart';
 import '../screens/auth/register_screen.dart';
+import '../screens/doctor/doctor_flow_screens.dart';
 import '../screens/forms/form_answer_screen.dart';
-import '../screens/home/home_screen.dart';
 import '../screens/notifications/notifications_screen.dart';
+import '../screens/patient/appointments_screen.dart';
+import '../screens/patient/exams_screen.dart';
+import '../screens/patient/forms_tab_screen.dart';
+import '../screens/patient/pain_assessment_screen.dart';
+import '../screens/patient/patient_home_screen.dart';
+import '../screens/patient/patient_shell.dart';
+import '../screens/patient/prescriptions_screen.dart';
 import '../screens/profile/profile_screen.dart';
 import '../screens/settings/settings_screen.dart';
 
@@ -15,10 +22,14 @@ class AppRouter {
 
   final AuthProvider authProvider;
 
+  /// TEMP: liberar app sem login para preview de layout. Remover depois.
+  static const bypassAuth = true;
+
   late final GoRouter router = GoRouter(
-    initialLocation: '/auth/login',
+    initialLocation: bypassAuth ? '/home' : '/auth/login',
     refreshListenable: authProvider,
     redirect: (context, state) {
+      if (bypassAuth) return null;
       if (authProvider.loading) return null;
 
       final location = state.matchedLocation;
@@ -59,30 +70,113 @@ class AppRouter {
           return PendingValidationScreen(cpf: cpf, password: password);
         },
       ),
-      GoRoute(
-        path: '/home',
-        builder: (context, state) => const HomeScreen(),
-        routes: [
-          GoRoute(
-            path: 'forms/:formId',
-            builder: (context, state) {
-              final formId = state.pathParameters['formId']!;
-              return FormAnswerScreen(formId: formId);
-            },
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return PatientShell(navigationShell: navigationShell);
+        },
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/home',
+                builder: (context, state) => const PatientHomeScreen(),
+              ),
+            ],
           ),
-          GoRoute(
-            path: 'profile',
-            builder: (context, state) => const ProfileScreen(),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/forms-list',
+                builder: (context, state) => const FormsTabScreen(),
+              ),
+            ],
           ),
-          GoRoute(
-            path: 'settings',
-            builder: (context, state) => const SettingsScreen(),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/appointments',
+                builder: (context, state) => const AppointmentsScreen(),
+              ),
+            ],
           ),
-          GoRoute(
-            path: 'notifications',
-            builder: (context, state) => const NotificationsScreen(),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/profile',
+                builder: (context, state) => const ProfileScreen(),
+              ),
+            ],
           ),
         ],
+      ),
+      GoRoute(
+        path: '/forms/:formId',
+        builder: (context, state) {
+          final formId = state.pathParameters['formId']!;
+          return FormAnswerScreen(formId: formId);
+        },
+      ),
+      GoRoute(
+        path: '/pain-assessment',
+        builder: (context, state) => const PainAssessmentScreen(),
+      ),
+      GoRoute(
+        path: '/appointment-detail',
+        builder: (context, state) => const AppointmentDetailScreen(),
+      ),
+      GoRoute(
+        path: '/prescriptions',
+        builder: (context, state) => const PrescriptionsScreen(),
+      ),
+      GoRoute(
+        path: '/exams',
+        builder: (context, state) => const ExamsScreen(),
+      ),
+      GoRoute(
+        path: '/doctor/prescribe',
+        builder: (context, state) => const PrescribeMedicationScreen(),
+      ),
+      GoRoute(
+        path: '/doctor/prescribe-validation',
+        builder: (context, state) => const PrescribeMedicationScreen(
+          showValidationDemo: true,
+        ),
+      ),
+      GoRoute(
+        path: '/doctor/request-exams',
+        builder: (context, state) => const RequestExamsScreen(),
+      ),
+      GoRoute(
+        path: '/doctor/schedule-return',
+        builder: (context, state) => const ScheduleReturnScreen(),
+      ),
+      GoRoute(
+        path: '/notifications',
+        builder: (context, state) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (context, state) => const SettingsScreen(),
+      ),
+      // Compatibilidade com rotas antigas
+      GoRoute(
+        path: '/home/profile',
+        redirect: (context, state) => '/profile',
+      ),
+      GoRoute(
+        path: '/home/settings',
+        redirect: (context, state) => '/settings',
+      ),
+      GoRoute(
+        path: '/home/notifications',
+        redirect: (context, state) => '/notifications',
+      ),
+      GoRoute(
+        path: '/home/forms/:formId',
+        redirect: (context, state) {
+          final id = state.pathParameters['formId'];
+          return '/forms/$id';
+        },
       ),
     ],
   );

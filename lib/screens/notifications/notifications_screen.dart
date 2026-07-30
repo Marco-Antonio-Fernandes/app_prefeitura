@@ -29,13 +29,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final dateFormat = DateFormat('dd/MM/yyyy HH:mm');
 
     return Scaffold(
-      backgroundColor: AppTheme.primaryDark,
       appBar: AppBar(
-        title: const Text('Notificações'),
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(gradient: AppTheme.gradientHeader),
-        ),
-        foregroundColor: Colors.white,
+        title: Text('Notificações', style: AppTheme.titleStyle(size: 20)),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),
@@ -44,19 +39,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           if (provider.unreadCount > 0)
             TextButton(
               onPressed: () => provider.markAllAsRead(),
-              child: const Text(
-                'Marcar lidas',
-                style: TextStyle(color: Colors.white),
-              ),
+              child: const Text('Marcar lidas'),
             ),
         ],
       ),
-      body: Container(
-        decoration: const BoxDecoration(
-          color: AppTheme.background,
-          borderRadius: BorderRadius.only(topLeft: Radius.circular(28)),
-        ),
-        child: provider.notifications.isEmpty
+      body: provider.notifications.isEmpty
             ? const _EmptyNotifications()
             : ListView.separated(
                 padding: const EdgeInsets.all(20),
@@ -73,13 +60,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       if (n.type == NotificationType.accountApproved) {
                         context.go('/auth/login?approved=1');
                       } else {
-                        context.push('/home/forms/${n.formId}');
+                        context.push('/forms/${n.formId}');
                       }
                     },
                   );
                 },
               ),
-      ),
     );
   }
 }

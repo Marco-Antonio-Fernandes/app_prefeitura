@@ -220,11 +220,7 @@ class _FormAnswerScreenState extends State<FormAnswerScreen> {
     return Scaffold(
       backgroundColor: AppTheme.background,
       appBar: AppBar(
-        title: const Text('Formulário'),
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(gradient: AppTheme.gradientHeader),
-        ),
-        foregroundColor: Colors.white,
+        title: Text('Formulário', style: AppTheme.titleStyle(size: 20)),
       ),
       body: _buildBody(),
     );

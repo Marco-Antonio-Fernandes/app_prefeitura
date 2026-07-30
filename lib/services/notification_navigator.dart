@@ -31,7 +31,7 @@ class NotificationNavigator {
     if (payload.startsWith('form:')) {
       final formId = payload.substring(5);
       if (auth.isAuthenticated && formId.isNotEmpty) {
-        router.push('/home/forms/$formId');
+        router.push('/forms/$formId');
       } else {
         router.go('/auth/login');
       }
