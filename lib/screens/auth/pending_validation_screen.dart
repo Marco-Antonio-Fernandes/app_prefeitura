@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -36,6 +37,13 @@ class _PendingValidationScreenState extends State<PendingValidationScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _startMonitoring());
+  }
+
+  Future<void> _startMonitoring() async {
+    if (!mounted) return;
+    await context.read<NotificationProvider>().scheduleBackgroundMonitoring();
+
     if (widget.password != null) {
       _pollTimer = Timer.periodic(
         const Duration(seconds: 30),
@@ -99,10 +107,11 @@ class _PendingValidationScreenState extends State<PendingValidationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(gradient: AppTheme.gradientBackground),
-        child: SafeArea(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppTheme.logoBackground,
+        body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
@@ -114,24 +123,19 @@ class _PendingValidationScreenState extends State<PendingValidationScreen> {
                       '/auth/login?cpf=${Uri.encodeComponent(widget.cpf)}',
                     ),
                     icon: const Icon(Icons.arrow_back),
-                    color: AppTheme.primaryDark,
+                    color: Colors.white,
                   ),
                 ),
                 const Spacer(),
                 Container(
                   padding: const EdgeInsets.all(28),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppTheme.primarySoft),
-                    boxShadow: AppTheme.cardShadow,
-                  ),
+                  decoration: AppTheme.formCardDecoration,
                   child: Column(
                     children: [
                       Container(
                         padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppTheme.primarySoft,
+                        decoration: const BoxDecoration(
+                          color: AppTheme.surfaceElevated,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -161,7 +165,8 @@ class _PendingValidationScreenState extends State<PendingValidationScreen> {
                       const SizedBox(height: 16),
                       const Text(
                         'A prefeitura precisa aprovar seu cadastro antes do primeiro acesso. '
-                        'Você será notificado quando puder entrar.',
+                        'Você receberá uma notificação no celular em até 1 minuto quando liberado — '
+                        'mesmo com o app fechado.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: AppTheme.textSecondary,

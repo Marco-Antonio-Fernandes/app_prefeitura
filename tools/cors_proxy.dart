@@ -7,7 +7,7 @@ import 'package:shelf_proxy/shelf_proxy.dart';
 /// Proxy CORS para desenvolvimento web.
 /// Rode: dart run tools/cors_proxy.dart
 /// Depois: flutter run -d edge
-const _target = 'https://prefeitura.back.renannardi.com';
+const _target = 'https://semdor.paranavai.pr.gov.br/back';
 const _port = 8765;
 
 const _corsHeaders = {

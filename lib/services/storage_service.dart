@@ -16,6 +16,9 @@ class StorageService {
   static const _answeredRecordsKey = 'answeredRecords';
   static const _pendingCpfKey = 'pendingValidationCpf';
   static const _pendingPasswordKey = 'pendingValidationPassword';
+  static const _knownFormIdsPrefix = 'knownAssignedFormIds';
+  static const _notificationsPrefix = 'notifications';
+  static const _answeredRecordsPrefix = 'answeredRecords';
 
   static const _secureStorage = FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
@@ -57,6 +60,69 @@ class StorageService {
     await setPendingValidationPassword(password);
   }
 
+  Future<bool> hasPendingValidationCredentials() async {
+    final cpf = await getPendingValidationCpf();
+    final password = await getPendingValidationPassword();
+    return cpf != null && password != null;
+  }
+
+  Future<Set<String>> getKnownAssignedFormIds() async {
+    final scope = await _currentUserScope();
+    if (scope == null) return {};
+
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_scopedKey(_knownFormIdsPrefix, scope));
+    if (raw == null) return {};
+
+    final list = jsonDecode(raw) as List<dynamic>;
+    return list.map((e) => e as String).toSet();
+  }
+
+  Future<void> saveKnownAssignedFormIds(Set<String> ids) async {
+    final scope = await _currentUserScope();
+    if (scope == null) return;
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _scopedKey(_knownFormIdsPrefix, scope),
+      jsonEncode(ids.toList()),
+    );
+  }
+
+  Future<void> addKnownAssignedFormId(String formId) async {
+    final ids = await getKnownAssignedFormIds();
+    ids.add(formId);
+    await saveKnownAssignedFormIds(ids);
+  }
+
+  static String? userScopeFrom(User? user) {
+    if (user == null) return null;
+
+    final id = user.idUser.trim();
+    if (id.isNotEmpty) return _sanitizeScope(id);
+
+    final cpf = user.cpf?.replaceAll(RegExp(r'\D'), '');
+    if (cpf != null && cpf.isNotEmpty) return 'cpf_$cpf';
+
+    final email = user.email.trim().toLowerCase();
+    if (email.isNotEmpty) return 'email_$email';
+
+    return null;
+  }
+
+  static String _sanitizeScope(String value) {
+    return value.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+  }
+
+  Future<String?> _currentUserScope() async {
+    return userScopeFrom(await getUser());
+  }
+
+  String _scopedKey(String prefix, String scope, [String? suffix]) {
+    if (suffix == null || suffix.isEmpty) return '${prefix}_$scope';
+    return '${prefix}_${scope}_$suffix';
+  }
+
   Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_tokenKey);
@@ -90,16 +156,25 @@ class StorageService {
   }
 
   Future<bool> isFormAnswered(String formId) async {
+    final scope = await _currentUserScope();
+    if (scope == null) return false;
+
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString('answered_$formId') == 'true';
+    return prefs.getString(_scopedKey('answered', scope, formId)) == 'true';
   }
 
   Future<void> markFormAnswered(
     String formId, {
     required String title,
+    User? user,
   }) async {
+    final scope = StorageService.userScopeFrom(user) ?? await _currentUserScope();
+    if (scope == null) {
+      throw StateError('Usuário não encontrado para salvar resposta local');
+    }
+
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('answered_$formId', 'true');
+    await prefs.setString(_scopedKey('answered', scope, formId), 'true');
 
     final records = await getAnsweredForms();
     final updated = [
@@ -111,7 +186,7 @@ class StorageService {
       ),
     ];
     await prefs.setString(
-      _answeredRecordsKey,
+      _scopedKey(_answeredRecordsPrefix, scope),
       jsonEncode(updated.map((r) => r.toJson()).toList()),
     );
 
@@ -119,8 +194,11 @@ class StorageService {
   }
 
   Future<List<AnsweredFormRecord>> getAnsweredForms() async {
+    final scope = await _currentUserScope();
+    if (scope == null) return [];
+
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_answeredRecordsKey);
+    final raw = prefs.getString(_scopedKey(_answeredRecordsPrefix, scope));
     if (raw == null) return [];
 
     final list = jsonDecode(raw) as List<dynamic>;
@@ -131,8 +209,11 @@ class StorageService {
   }
 
   Future<DateTime?> getFormAssignedAt(String formId) async {
+    final scope = await _currentUserScope();
+    if (scope == null) return null;
+
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString('assigned_$formId');
+    final raw = prefs.getString(_scopedKey('assigned', scope, formId));
     if (raw == null) return null;
     return DateTime.tryParse(raw);
   }
@@ -141,22 +222,37 @@ class StorageService {
     final existing = await getFormAssignedAt(formId);
     if (existing != null) return existing;
 
+    final scope = await _currentUserScope();
+    if (scope == null) return DateTime.now();
+
     final now = DateTime.now();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('assigned_$formId', now.toIso8601String());
+    await prefs.setString(
+      _scopedKey('assigned', scope, formId),
+      now.toIso8601String(),
+    );
     return now;
   }
 
   Future<DateTime?> getLastNotifiedAt(String formId) async {
+    final scope = await _currentUserScope();
+    if (scope == null) return null;
+
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString('notified_$formId');
+    final raw = prefs.getString(_scopedKey('notified', scope, formId));
     if (raw == null) return null;
     return DateTime.tryParse(raw);
   }
 
   Future<void> setLastNotifiedAt(String formId, DateTime time) async {
+    final scope = await _currentUserScope();
+    if (scope == null) return;
+
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('notified_$formId', time.toIso8601String());
+    await prefs.setString(
+      _scopedKey('notified', scope, formId),
+      time.toIso8601String(),
+    );
   }
 
   Future<bool> areNotificationsEnabled() async {
@@ -170,8 +266,11 @@ class StorageService {
   }
 
   Future<List<AppNotification>> getNotifications() async {
+    final scope = await _currentUserScope();
+    if (scope == null) return [];
+
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_notificationsKey);
+    final raw = prefs.getString(_scopedKey(_notificationsPrefix, scope));
     if (raw == null) return [];
 
     final list = jsonDecode(raw) as List<dynamic>;
@@ -182,9 +281,12 @@ class StorageService {
   }
 
   Future<void> saveNotifications(List<AppNotification> notifications) async {
+    final scope = await _currentUserScope();
+    if (scope == null) return;
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
-      _notificationsKey,
+      _scopedKey(_notificationsPrefix, scope),
       jsonEncode(notifications.map((n) => n.toJson()).toList()),
     );
   }
@@ -219,7 +321,10 @@ class StorageService {
           key == _notificationsKey ||
           key == _answeredRecordsKey ||
           key == _pendingCpfKey ||
-          key == _notificationsEnabledKey ||
+          key == _knownFormIdsPrefix ||
+          key.startsWith('${_knownFormIdsPrefix}_') ||
+          key.startsWith('${_notificationsPrefix}_') ||
+          key.startsWith('${_answeredRecordsPrefix}_') ||
           key.startsWith('answered_') ||
           key.startsWith('assigned_') ||
           key.startsWith('notified_'),

@@ -11,11 +11,13 @@ class UserForm {
 
   factory UserForm.fromJson(Map<String, dynamic> json) {
     return UserForm(
-      id: json['id'] as String? ?? '',
-      title: json['title'] as String? ?? '',
-      date: json['date'] as String? ?? '',
+      id: _asString(json['id']),
+      title: _asString(json['title']),
+      date: _asString(json['date']),
     );
   }
+
+  static String _asString(dynamic value) => value?.toString() ?? '';
 }
 
 class User {
@@ -43,19 +45,33 @@ class User {
 
   factory User.fromJson(Map<String, dynamic> json) {
     return User(
-      idUser: json['idUser'] as String? ?? '',
-      email: json['email'] as String? ?? '',
-      name: json['name'] as String? ?? '',
-      cpf: json['cpf'] as String?,
+      idUser: UserForm._asString(json['idUser'] ?? json['id']),
+      email: UserForm._asString(json['email']),
+      name: UserForm._asString(json['name']),
+      cpf: json['cpf']?.toString(),
       active: json['active'] as bool? ?? false,
-      createdAt: json['createdAt'] as String? ?? '',
-      updatedAt: json['updatedAt'] as String? ?? '',
-      roleId: json['roleId'] as String?,
-      forms: (json['forms'] as List<dynamic>?)
-              ?.map((e) => UserForm.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          [],
+      createdAt: UserForm._asString(json['createdAt']),
+      updatedAt: UserForm._asString(json['updatedAt']),
+      roleId: json['roleId']?.toString(),
+      forms: _parseForms(json['forms']),
     );
+  }
+
+  static List<UserForm> _parseForms(dynamic raw) {
+    if (raw is! List) return [];
+
+    return raw
+        .map((entry) {
+          if (entry is Map<String, dynamic>) {
+            return UserForm.fromJson(entry);
+          }
+          if (entry is Map) {
+            return UserForm.fromJson(Map<String, dynamic>.from(entry));
+          }
+          return null;
+        })
+        .whereType<UserForm>()
+        .toList();
   }
 
   Map<String, dynamic> toJson() => {

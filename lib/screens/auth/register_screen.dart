@@ -7,6 +7,7 @@ import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/api_errors.dart';
 import '../../utils/cpf_utils.dart';
+import '../../widgets/app_logo.dart';
 import '../../widgets/generic_input.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -100,15 +101,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
         '/auth/pending-validation?cpf=${Uri.encodeComponent(cpf)}',
         extra: {'password': password},
       );
+    } else if (result == RegisterResult.cpfInUse) {
+      setState(() => _cpfError = 'CPF já cadastrado');
+    } else if (result == RegisterResult.emailInUse) {
+      setState(() => _emailError = 'Email já cadastrado');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(gradient: AppTheme.gradientBackground),
-        child: SafeArea(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppTheme.logoBackground,
+        body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
@@ -116,43 +122,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: Column(
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.asset(
-                        'assets/images/app_icon.png',
-                        height: 100,
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) => const Icon(
-                          Icons.favorite_outline,
-                          size: 64,
-                          color: AppTheme.primary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Criar conta',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.primaryDark,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Após o cadastro, aguarde a validação da prefeitura',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: AppTheme.textSecondary),
+                    const AppBrandHeader(
+                      logoWidth: 240,
+                      title: 'Criar conta',
+                      showTitle: true,
+                      onDarkBackground: true,
+                      subtitle:
+                          'Após o cadastro, aguarde a validação. Você será notificado no celular quando liberado.',
                     ),
                     const SizedBox(height: 28),
                     Container(
                       padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppTheme.primarySoft),
-                        boxShadow: AppTheme.cardShadow,
-                      ),
+                      decoration: AppTheme.formCardDecoration,
                       child: Column(
                         children: [
                           GenericInput(
@@ -224,7 +205,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 16),
                     TextButton(
                       onPressed: () => context.go('/auth/login'),
-                      child: const Text('Já tenho conta — Entrar'),
+                      child: Text(
+                        'Já tenho conta — Entrar',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.85),
+                        ),
+                      ),
                     ),
                   ],
                 ),

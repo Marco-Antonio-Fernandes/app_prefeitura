@@ -67,11 +67,27 @@ class _GenericInputState extends State<GenericInput> {
             keyboardType: widget.keyboardType,
             inputFormatters: widget.inputFormatters,
             obscureText: widget.obscureText && !_visible,
-            style: const TextStyle(color: AppTheme.textPrimary),
+            style: const TextStyle(
+              color: AppTheme.textPrimary,
+              fontSize: 16,
+            ),
+            cursorColor: AppTheme.primary,
             decoration: InputDecoration(
               hintText: widget.placeholder,
+              errorText: hasError ? widget.error : null,
+              errorStyle: const TextStyle(
+                color: AppTheme.errorText,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+              hintStyle: const TextStyle(
+                color: AppTheme.textSecondary,
+                fontSize: 16,
+              ),
               filled: true,
-              fillColor: AppTheme.background,
+              fillColor: hasError
+                  ? AppTheme.danger.withValues(alpha: 0.08)
+                  : AppTheme.inputFill,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 18,
                 vertical: 14,
@@ -80,7 +96,7 @@ class _GenericInputState extends State<GenericInput> {
                 borderRadius: BorderRadius.circular(14),
                 borderSide: BorderSide(
                   color: hasError
-                      ? AppTheme.danger.withValues(alpha: 0.6)
+                      ? AppTheme.errorText
                       : AppTheme.primaryMuted.withValues(alpha: 0.4),
                 ),
               ),
@@ -88,14 +104,28 @@ class _GenericInputState extends State<GenericInput> {
                 borderRadius: BorderRadius.circular(14),
                 borderSide: BorderSide(
                   color: hasError
-                      ? AppTheme.danger.withValues(alpha: 0.6)
+                      ? AppTheme.errorText
                       : AppTheme.primaryMuted.withValues(alpha: 0.4),
                 ),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
                 borderSide: BorderSide(
-                  color: hasError ? AppTheme.danger : AppTheme.primary,
+                  color: hasError ? AppTheme.errorText : AppTheme.primary,
+                  width: 2,
+                ),
+              ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(
+                  color: AppTheme.errorText,
+                  width: 1.5,
+                ),
+              ),
+              focusedErrorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(
+                  color: AppTheme.errorText,
                   width: 2,
                 ),
               ),
@@ -103,24 +133,13 @@ class _GenericInputState extends State<GenericInput> {
                   ? IconButton(
                       icon: Icon(
                         _visible ? Icons.visibility : Icons.visibility_off,
-                        color: AppTheme.textMuted,
+                        color: AppTheme.textSecondary,
                       ),
                       onPressed: () => setState(() => _visible = !_visible),
                     )
                   : null,
             ),
           ),
-          if (hasError)
-            Padding(
-              padding: const EdgeInsets.only(left: 4, top: 6),
-              child: Text(
-                widget.error!,
-                style: TextStyle(
-                  color: AppTheme.danger.withValues(alpha: 0.9),
-                  fontSize: 13,
-                ),
-              ),
-            ),
         ],
       ),
     );

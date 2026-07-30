@@ -34,6 +34,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final newPass = _newPasswordController.text;
     final confirm = _confirmPasswordController.text;
 
+    if (current.isEmpty) {
+      _showSnack('Informe a senha atual');
+      return;
+    }
     if (newPass.length < 6) {
       _showSnack('Nova senha deve ter pelo menos 6 caracteres');
       return;
@@ -168,7 +172,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     height: 22,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      color: Colors.white,
+                                      color: AppTheme.surfaceCard,
                                     ),
                                   )
                                 : const Text('Salvar nova senha'),
@@ -258,7 +262,7 @@ class _SettingsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surfaceCard,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppTheme.primarySoft),
         boxShadow: AppTheme.cardShadow,

@@ -61,6 +61,9 @@ class _ParanavaiSemDorAppState extends State<ParanavaiSemDorApp> with WidgetsBin
 
     await _authProvider.loadSession();
     await _notificationProvider.load();
+    if (!kIsWeb) {
+      await _notificationProvider.scheduleBackgroundMonitoring();
+    }
 
     if (!kIsWeb) {
       final launchPayload =
@@ -81,6 +84,11 @@ class _ParanavaiSemDorAppState extends State<ParanavaiSemDorApp> with WidgetsBin
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused && !kIsWeb) {
+      BackgroundWorker.runImmediateSync();
+      BackgroundWorker.scheduleAll();
+    }
+
     if (state == AppLifecycleState.resumed) {
       _notificationProvider.syncInBackground().then((_) async {
         await _authProvider.loadSession();
@@ -121,7 +129,7 @@ class _ParanavaiSemDorAppState extends State<ParanavaiSemDorApp> with WidgetsBin
                   ),
                   if (_authProvider.loading)
                     const ColoredBox(
-                      color: Colors.white,
+                      color: AppTheme.background,
                       child: Center(
                         child: CircularProgressIndicator(
                           color: AppTheme.primaryBlue,

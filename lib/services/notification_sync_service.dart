@@ -24,7 +24,6 @@ class NotificationSyncService {
   final ApiService _api;
   final LocalNotificationService _localNotifications;
 
-  /// Retorna true se conta foi aprovada e sessão salva.
   Future<bool> checkPendingApproval({bool pushToDevice = true}) async {
     if (!await _storage.areNotificationsEnabled()) return false;
 
@@ -35,7 +34,12 @@ class NotificationSyncService {
     try {
       final data = await _api.login(CpfUtils.clean(cpf), password);
       final accessToken = data['access_token'] as String?;
-      final userJson = data['user'] as Map<String, dynamic>?;
+      final rawUser = data['user'];
+      final userJson = rawUser is Map<String, dynamic>
+          ? rawUser
+          : rawUser is Map
+              ? Map<String, dynamic>.from(rawUser)
+              : null;
 
       if (accessToken == null || userJson == null) return false;
 
@@ -49,14 +53,16 @@ class NotificationSyncService {
         AppNotification(
           id: 'account_approved_${DateTime.now().millisecondsSinceEpoch}',
           formId: '',
-          title: 'Conta aprovada',
-          message: 'Sua conta foi validada pela prefeitura. Você já pode entrar!',
+          title: 'Conta liberada!',
+          message:
+              'Sua conta foi aprovada. Toque aqui para entrar no Paranavaí Sem Dor.',
           createdAt: DateTime.now(),
           type: NotificationType.accountApproved,
         ),
         pushToDevice: pushToDevice,
         payload: 'accountApproved',
         notificationId: 900001,
+        isApproval: true,
       );
 
       return true;
@@ -75,17 +81,18 @@ class NotificationSyncService {
     if (!await _storage.areNotificationsEnabled()) return;
 
     final now = DateTime.now();
-    var changed = false;
+    final knownIds = await _storage.getKnownAssignedFormIds();
+    final currentIds = forms.map((f) => f.idForm).toSet();
 
     for (final form in forms) {
       if (await _storage.isFormAnswered(form.idForm)) continue;
 
-      final wasKnown = await _storage.getFormAssignedAt(form.idForm) != null;
       await _storage.ensureFormAssignedAt(form.idForm);
       final lastNotified = await _storage.getLastNotifiedAt(form.idForm);
 
-      final isNewAssignment = !wasKnown;
-      final isReminder = lastNotified != null &&
+      final isNewAssignment = !knownIds.contains(form.idForm);
+      final isReminder = !isNewAssignment &&
+          lastNotified != null &&
           now.difference(lastNotified) >= reminderInterval;
 
       if (!isNewAssignment && !isReminder) continue;
@@ -93,9 +100,9 @@ class NotificationSyncService {
       final notification = AppNotification(
         id: '${form.idForm}_${now.millisecondsSinceEpoch}',
         formId: form.idForm,
-        title: form.title,
+        title: isNewAssignment ? 'Novo formulário' : 'Lembrete de formulário',
         message: isNewAssignment
-            ? 'Novo formulário atribuído: "${form.title}".'
+            ? 'Formulário atribuído: "${form.title}". Toque para responder.'
             : 'Lembrete: o formulário "${form.title}" ainda não foi respondido.',
         createdAt: now,
         type: isNewAssignment
@@ -112,12 +119,9 @@ class NotificationSyncService {
       );
 
       await _storage.setLastNotifiedAt(form.idForm, now);
-      changed = true;
     }
 
-    if (changed) {
-      // Lista já persistida em _addInAppNotification
-    }
+    await _storage.saveKnownAssignedFormIds(currentIds);
   }
 
   Future<void> fetchAndSyncForms({bool pushToDevice = true}) async {
@@ -136,6 +140,7 @@ class NotificationSyncService {
     required String payload,
     required int notificationId,
     bool replaceExistingForForm = false,
+    bool isApproval = false,
   }) async {
     var list = await _storage.getNotifications();
 
@@ -154,6 +159,7 @@ class NotificationSyncService {
         title: notification.title,
         body: notification.message,
         payload: payload,
+        isApproval: isApproval,
       );
     }
   }

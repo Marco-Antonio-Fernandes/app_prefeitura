@@ -8,7 +8,7 @@
 PRODUCT_NAME = Paranavaí Sem Dor
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.prefeitura.vozDoPovo
+PRODUCT_BUNDLE_IDENTIFIER = com.prefeitura.paranavaiSemDor
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 com.prefeitura. All rights reserved.

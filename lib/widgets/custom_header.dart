@@ -18,7 +18,7 @@ class HeaderMenu extends StatelessWidget {
     final action = await showMenu<String>(
       context: context,
       elevation: 12,
-      color: Colors.white,
+      color: AppTheme.surfaceCard,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: const BorderSide(color: AppTheme.primarySoft),
@@ -78,17 +78,17 @@ class HeaderMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withValues(alpha: 0.95),
+      color: AppTheme.surfaceCard.withValues(alpha: 0.95),
       shape: const CircleBorder(),
       elevation: 2,
-      shadowColor: AppTheme.primaryDark.withValues(alpha: 0.3),
+      shadowColor: Colors.black.withValues(alpha: 0.35),
       child: InkWell(
         onTap: () => _openMenu(context),
         customBorder: const CircleBorder(),
         child: const SizedBox(
           width: 40,
           height: 40,
-          child: Icon(Icons.menu, size: 18, color: AppTheme.primaryDark),
+          child: Icon(Icons.menu, size: 18, color: AppTheme.primary),
         ),
       ),
     );
@@ -179,10 +179,10 @@ class CustomHeader extends StatelessWidget {
               clipBehavior: Clip.none,
               children: [
                 Material(
-                  color: Colors.white.withValues(alpha: 0.95),
+                  color: AppTheme.surfaceCard.withValues(alpha: 0.95),
                   shape: const CircleBorder(),
                   elevation: 2,
-                  shadowColor: AppTheme.primaryDark.withValues(alpha: 0.3),
+                  shadowColor: Colors.black.withValues(alpha: 0.35),
                   child: InkWell(
                     onTap: () => context.push('/home/notifications'),
                     customBorder: const CircleBorder(),
@@ -192,7 +192,7 @@ class CustomHeader extends StatelessWidget {
                       child: Icon(
                         Icons.notifications_outlined,
                         size: 20,
-                        color: AppTheme.primaryDark,
+                        color: AppTheme.primary,
                       ),
                     ),
                   ),

@@ -78,57 +78,21 @@ class AuthProvider extends ChangeNotifier {
     bool silent = false,
   }) async {
     final cleanCpf = CpfUtils.clean(cpf);
+    Map<String, dynamic> data;
 
     try {
-      final data = await _api.login(cleanCpf, password);
-      final accessToken = data['access_token'] as String?;
-      final userJson = data['user'] as Map<String, dynamic>?;
-
-      if (accessToken == null || userJson == null) {
-        if (!silent) {
-          _alertProvider?.showAlert(
-            'Erro: resposta inválida do servidor',
-            type: AlertType.error,
-          );
-        }
-        return LoginResult.error;
-      }
-
-      final normalizedUser = User.fromJson(userJson);
-
-      if (!normalizedUser.active) {
-        await _storage.setPendingValidationCredentials(
-          cpf: cleanCpf,
-          password: password,
-        );
-        if (!silent) {
-          _alertProvider?.showAlert(
-            'Conta aguardando validação da prefeitura.',
-            type: AlertType.warning,
-          );
-        }
-        return LoginResult.pendingValidation;
-      }
-
-      await _storage.saveSession(accessToken, normalizedUser);
-
-      _token = accessToken;
-      _user = normalizedUser;
-      notifyListeners();
-
-      if (!silent) {
-        _alertProvider?.showAlert(
-          'Bem-vindo(a), ${normalizedUser.name}',
-          type: AlertType.success,
-        );
-      }
-      return LoginResult.success;
+      data = await _api.login(cleanCpf, password);
     } on DioException catch (e) {
       if (isPendingValidationError(e)) {
-        await _storage.setPendingValidationCredentials(
-          cpf: cleanCpf,
-          password: password,
-        );
+        try {
+          await _storage.setPendingValidationCredentials(
+            cpf: cleanCpf,
+            password: password,
+          );
+        } catch (err, st) {
+          debugPrint('Falha ao salvar credenciais pendentes: $err\n$st');
+        }
+        await _scheduleBackgroundChecksSafely();
         if (!silent) {
           _alertProvider?.showAlert(
             extractApiMessage(e) ??
@@ -156,15 +120,75 @@ class AuthProvider extends ChangeNotifier {
         );
       }
       return LoginResult.error;
-    } catch (_) {
+    } on FormatException catch (_) {
       if (!silent) {
         _alertProvider?.showAlert(
-          'Erro ao conectar ao servidor',
+          'Erro: resposta inválida do servidor',
           type: AlertType.error,
         );
       }
       return LoginResult.error;
     }
+
+    final accessToken = data['access_token'] as String?;
+    final userJson = _userJsonFromResponse(data);
+
+    if (accessToken == null || userJson == null) {
+      if (!silent) {
+        _alertProvider?.showAlert(
+          'Erro: resposta inválida do servidor',
+          type: AlertType.error,
+        );
+      }
+      return LoginResult.error;
+    }
+
+    final normalizedUser = User.fromJson(userJson);
+
+    if (!normalizedUser.active) {
+      try {
+        await _storage.setPendingValidationCredentials(
+          cpf: cleanCpf,
+          password: password,
+        );
+      } catch (e, st) {
+        debugPrint('Falha ao salvar credenciais pendentes: $e\n$st');
+      }
+      await _scheduleBackgroundChecksSafely();
+      if (!silent) {
+        _alertProvider?.showAlert(
+          'Conta aguardando validação da prefeitura.',
+          type: AlertType.warning,
+        );
+      }
+      return LoginResult.pendingValidation;
+    }
+
+    try {
+      await _storage.saveSession(accessToken, normalizedUser);
+      _token = accessToken;
+      _user = normalizedUser;
+      notifyListeners();
+    } catch (e, st) {
+      debugPrint('Falha ao salvar sessão: $e\n$st');
+      if (!silent) {
+        _alertProvider?.showAlert(
+          'Erro ao salvar login neste aparelho.',
+          type: AlertType.error,
+        );
+      }
+      return LoginResult.error;
+    }
+
+    await _scheduleBackgroundChecksSafely(runImmediate: true);
+
+    if (!silent) {
+      _alertProvider?.showAlert(
+        'Bem-vindo(a), ${normalizedUser.name}',
+        type: AlertType.success,
+      );
+    }
+    return LoginResult.success;
   }
 
   Future<RegisterResult> register({
@@ -182,42 +206,79 @@ class AuthProvider extends ChangeNotifier {
         cpf: cleanCpf,
         password: password,
       );
-
-      await _storage.setPendingValidationCredentials(
-        cpf: cleanCpf,
-        password: password,
-      );
-
-      _alertProvider?.showAlert(
-        'Cadastro realizado! Aguarde a validação da prefeitura.',
-        type: AlertType.success,
-      );
-      return RegisterResult.success;
     } on DioException catch (e) {
-      final message = extractApiMessage(e)?.toLowerCase() ?? '';
-      if (e.response?.statusCode == 409 ||
-          (message.contains('email') && message.contains('exist')) ||
-          (message.contains('cpf') && message.contains('exist'))) {
+      if (isDuplicateCpfError(e)) {
         _alertProvider?.showAlert(
-          message.contains('cpf')
-              ? 'Este CPF já está cadastrado'
-              : 'Este email já está cadastrado',
+          friendlyApiMessage(e),
+          type: AlertType.error,
+        );
+        return RegisterResult.cpfInUse;
+      }
+
+      if (isDuplicateEmailError(e) || e.response?.statusCode == 409) {
+        _alertProvider?.showAlert(
+          friendlyApiMessage(e),
+          type: AlertType.error,
+        );
+        return RegisterResult.emailInUse;
+      }
+
+      if (isDuplicateRegisterError(e)) {
+        _alertProvider?.showAlert(
+          friendlyApiMessage(e),
           type: AlertType.error,
         );
         return RegisterResult.emailInUse;
       }
 
       _alertProvider?.showAlert(
-        _connectionMessage(e),
+        friendlyApiMessage(e),
         type: AlertType.error,
       );
       return RegisterResult.error;
-    } catch (_) {
+    } on FormatException catch (_) {
       _alertProvider?.showAlert(
-        'Erro ao conectar ao servidor',
+        'Erro: resposta inválida do servidor',
         type: AlertType.error,
       );
       return RegisterResult.error;
+    }
+
+    try {
+      await _storage.clearSession();
+      _token = null;
+      _user = null;
+
+      await _storage.setPendingValidationCredentials(
+        cpf: cleanCpf,
+        password: password,
+      );
+    } catch (e, st) {
+      debugPrint('Falha ao salvar credenciais pendentes: $e\n$st');
+    }
+
+    await _scheduleBackgroundChecksSafely();
+
+    _alertProvider?.showAlert(
+      'Cadastro realizado! Aguarde a validação da prefeitura.',
+      type: AlertType.success,
+    );
+    notifyListeners();
+    return RegisterResult.success;
+  }
+
+  Map<String, dynamic>? _userJsonFromResponse(Map<String, dynamic> data) {
+    final rawUser = data['user'];
+    if (rawUser is Map<String, dynamic>) return rawUser;
+    if (rawUser is Map) return Map<String, dynamic>.from(rawUser);
+    return null;
+  }
+
+  Future<void> _scheduleBackgroundChecksSafely({bool runImmediate = true}) async {
+    try {
+      await _scheduleBackgroundChecks(runImmediate: runImmediate);
+    } catch (e, st) {
+      debugPrint('Falha ao agendar verificações em background: $e\n$st');
     }
   }
 
@@ -228,7 +289,7 @@ class AuthProvider extends ChangeNotifier {
       return 'Sem conexão com a API. Rode o proxy CORS:\n'
           'dart run tools/cors_proxy.dart';
     }
-    return extractApiMessage(error) ?? 'Erro ao conectar ao servidor';
+    return friendlyApiMessage(error);
   }
 
   Future<bool> changePassword({
@@ -246,9 +307,12 @@ class AuthProvider extends ChangeNotifier {
       );
       return true;
     } on DioException catch (e) {
-      final msg = e.response?.statusCode == 400
-          ? (extractApiMessage(e) ?? 'Senha atual incorreta')
-          : _connectionMessage(e);
+      final status = e.response?.statusCode;
+      final msg = status == 404 || status == 405
+          ? 'Alteração de senha indisponível no servidor'
+          : status == 400
+              ? (extractApiMessage(e) ?? 'Senha atual incorreta')
+              : _connectionMessage(e);
       _alertProvider?.showAlert(msg, type: AlertType.error);
       return false;
     } catch (_) {
@@ -257,6 +321,14 @@ class AuthProvider extends ChangeNotifier {
         type: AlertType.error,
       );
       return false;
+    }
+  }
+
+  Future<void> _scheduleBackgroundChecks({bool runImmediate = true}) async {
+    if (kIsWeb) return;
+    await BackgroundWorker.scheduleAll();
+    if (runImmediate) {
+      await BackgroundWorker.runImmediateSync();
     }
   }
 
@@ -273,7 +345,7 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> clearLocalData() async {
     await _storage.clearAllLocalUserData();
-    await BackgroundWorker.cancel();
+    await BackgroundWorker.cancelAll();
     _token = null;
     _user = null;
     notifyListeners();
@@ -287,7 +359,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       await _api.deleteAccount(password);
       await _storage.clearAllLocalUserData();
-      await BackgroundWorker.cancel();
+      await BackgroundWorker.cancelAll();
       _token = null;
       _user = null;
       notifyListeners();

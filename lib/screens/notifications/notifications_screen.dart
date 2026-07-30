@@ -139,7 +139,7 @@ class _NotificationTile extends StatelessWidget {
               final isAccount = notification.type == NotificationType.accountApproved;
 
     return Material(
-      color: notification.read ? Colors.white : AppTheme.primarySoft,
+      color: notification.read ? AppTheme.surfaceCard : AppTheme.surfaceElevated,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,

@@ -50,7 +50,13 @@ class _HomeScreenState extends State<HomeScreen> {
     for (final form in forms) {
       status[form.idForm] = await _storage.isFormAnswered(form.idForm);
     }
-    if (mounted) setState(() => _answered.addAll(status));
+    if (mounted) {
+      setState(() {
+        _answered
+          ..clear()
+          ..addAll(status);
+      });
+    }
   }
 
   Future<void> _fetchForms() async {
@@ -88,7 +94,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               child: RefreshIndicator(
                 color: AppTheme.primary,
-                backgroundColor: Colors.white,
+                backgroundColor: AppTheme.surfaceCard,
                 onRefresh: _fetchForms,
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
@@ -191,8 +197,12 @@ class _HomeScreenState extends State<HomeScreen> {
                           dateFormat: dateFormat,
                           alreadyAnswered: alreadyAnswered,
                           onStart: () async {
-                            await context.push('/home/forms/${form.idForm}');
-                            if (mounted) await _loadAnsweredStatus(_forms);
+                            final submitted = await context.push<bool>(
+                              '/home/forms/${form.idForm}',
+                            );
+                            if (mounted && submitted == true) {
+                              await _loadAnsweredStatus(_forms);
+                            }
                           },
                         );
                       }),
@@ -320,7 +330,7 @@ class _FormCard extends StatelessWidget {
                         ),
                         style: const TextStyle(
                           fontSize: 13,
-                          color: AppTheme.textMuted,
+                          color: AppTheme.textSecondary,
                         ),
                       ),
                     ],
@@ -333,8 +343,9 @@ class _FormCard extends StatelessWidget {
               Text(
                 form.description!,
                 style: const TextStyle(
-                  color: AppTheme.textSecondary,
+                  color: AppTheme.textPrimary,
                   height: 1.4,
+                  fontSize: 14,
                 ),
               ),
             ],

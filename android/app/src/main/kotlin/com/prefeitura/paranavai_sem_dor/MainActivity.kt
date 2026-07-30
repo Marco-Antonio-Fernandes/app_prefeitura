@@ -1,4 +1,4 @@
-package com.prefeitura.voz_do_povo
+package com.prefeitura.paranavai_sem_dor
 
 import io.flutter.embedding.android.FlutterActivity
 

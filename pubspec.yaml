@@ -1,4 +1,4 @@
-name: voz_do_povo
+name: paranavai_sem_dor
 description: Paranavaí Sem Dor — App de participação cidadã
 publish_to: 'none'
 version: 1.0.0+1
@@ -19,6 +19,7 @@ dependencies:
   flutter_local_notifications: ^19.0.0
   workmanager: ^0.6.0
   flutter_secure_storage: ^9.2.4
+  android_alarm_manager_plus: ^4.0.7
 
 dev_dependencies:
   flutter_test:

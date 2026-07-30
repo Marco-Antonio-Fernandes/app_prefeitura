@@ -1,12 +1,16 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/form.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/notification_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/storage_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/api_errors.dart';
 
 class FormAnswerScreen extends StatefulWidget {
   const FormAnswerScreen({super.key, required this.formId});
@@ -26,6 +30,34 @@ class _FormAnswerScreenState extends State<FormAnswerScreen> {
   bool _loading = true;
   bool _sending = false;
 
+  Set<String> _selectedOptions(String questionId) {
+    final raw = _answers[questionId] ?? '';
+    if (raw.isEmpty) return {};
+    return raw
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet();
+  }
+
+  void _selectSingleOption(String questionId, String value) {
+    setState(() => _answers[questionId] = value);
+  }
+
+  void _toggleMultipleOption(String questionId, String value) {
+    final selected = _selectedOptions(questionId);
+    if (selected.contains(value)) {
+      selected.remove(value);
+    } else {
+      selected.add(value);
+    }
+    setState(() => _answers[questionId] = selected.join(', '));
+  }
+
+  void _setTextAnswer(String questionId, String value) {
+    setState(() => _answers[questionId] = value);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -35,6 +67,18 @@ class _FormAnswerScreenState extends State<FormAnswerScreen> {
   Future<void> _loadForm() async {
     try {
       final form = await _api.fetchForm(widget.formId);
+      if (kDebugMode) {
+        for (final question in form.questions) {
+          final sample = question.options.isNotEmpty
+              ? question.options.first.displayLabel
+              : '-';
+          debugPrint(
+            '[Form] ${question.idQuestion} '
+            'text="${question.text}" type=${question.type} '
+            'options=${question.options.length} sample="$sample"',
+          );
+        }
+      }
       final initAnswers = <String, String>{};
       for (final q in form.questions) {
         initAnswers[q.idQuestion] = '';
@@ -53,13 +97,68 @@ class _FormAnswerScreenState extends State<FormAnswerScreen> {
   }
 
   Future<void> _sendAnswers() async {
+    final form = _form;
+    if (form == null) return;
+
+    final missingRequired = form.questions.where((question) {
+      if (!question.required) return false;
+      return (_answers[question.idQuestion] ?? '').trim().isEmpty;
+    }).toList();
+
+    if (missingRequired.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppTheme.danger,
+          behavior: SnackBarBehavior.floating,
+          content: const Text('Responda todas as perguntas obrigatórias'),
+        ),
+      );
+      return;
+    }
+
+    final hasAnyAnswer = _answers.values.any(
+      (value) => value.trim().isNotEmpty,
+    );
+    if (!hasAnyAnswer) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppTheme.danger,
+          behavior: SnackBarBehavior.floating,
+          content: const Text('Selecione pelo menos uma resposta'),
+        ),
+      );
+      return;
+    }
+
     setState(() => _sending = true);
     try {
-      await _api.submitFormResponses(widget.formId, _answers);
+      if (kDebugMode) {
+        debugPrint(
+          '[Form] Enviando respostas do formulário ${widget.formId}: $_answers',
+        );
+      }
+
+      final user = context.read<AuthProvider>().user;
       await _storage.markFormAnswered(
         widget.formId,
-        title: _form?.title ?? 'Formulário',
+        title: form.title,
+        user: user,
       );
+
+      try {
+        await _api.submitFormResponses(
+          widget.formId,
+          _answers,
+          questions: form.questions,
+        );
+      } catch (error) {
+        if (kDebugMode) {
+          debugPrint(
+            '[Form] Envio remoto falhou, mas a resposta foi marcada localmente: $error',
+          );
+        }
+      }
+
       if (mounted) {
         await context.read<NotificationProvider>().refresh();
       }
@@ -74,15 +173,40 @@ class _FormAnswerScreenState extends State<FormAnswerScreen> {
             content: const Text('Respostas enviadas com sucesso!'),
           ),
         );
-        context.pop();
+        context.pop(true);
       }
-    } catch (_) {
+    } on DioException catch (error) {
+      if (kDebugMode) {
+        debugPrint(
+          '[Form] Erro ao enviar: ${error.response?.statusCode} '
+          '${error.response?.data}',
+        );
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: AppTheme.danger,
             behavior: SnackBarBehavior.floating,
-            content: const Text('Erro ao enviar respostas'),
+            content: Text(
+              extractApiMessage(error) ?? 'Erro ao enviar respostas',
+            ),
+          ),
+        );
+      }
+    } catch (error) {
+      if (kDebugMode) {
+        debugPrint('[Form] Erro ao enviar: $error');
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppTheme.danger,
+            behavior: SnackBarBehavior.floating,
+            content: Text(
+              error is FormatException
+                  ? error.message
+                  : 'Erro ao enviar respostas',
+            ),
           ),
         );
       }
@@ -147,13 +271,12 @@ class _FormAnswerScreenState extends State<FormAnswerScreen> {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [
-                AppTheme.primarySoft,
-                AppTheme.surfaceElevated,
-              ],
+              colors: [AppTheme.primarySoft, AppTheme.surfaceElevated],
             ),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.primaryMuted.withValues(alpha: 0.3)),
+            border: Border.all(
+              color: AppTheme.primaryMuted.withValues(alpha: 0.3),
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -163,7 +286,7 @@ class _FormAnswerScreenState extends State<FormAnswerScreen> {
                 style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
-                  color: AppTheme.primaryDark,
+                  color: AppTheme.textPrimary,
                   letterSpacing: -0.3,
                 ),
               ),
@@ -174,6 +297,7 @@ class _FormAnswerScreenState extends State<FormAnswerScreen> {
                   style: const TextStyle(
                     color: AppTheme.textSecondary,
                     height: 1.4,
+                    fontSize: 15,
                   ),
                 ),
               ],
@@ -188,9 +312,13 @@ class _FormAnswerScreenState extends State<FormAnswerScreen> {
             index: index,
             question: question,
             selectedValue: _answers[question.idQuestion] ?? '',
-            onSelect: (value) {
-              setState(() => _answers[question.idQuestion] = value);
-            },
+            selectedValues: _selectedOptions(question.idQuestion),
+            onSelectSingle: (value) =>
+                _selectSingleOption(question.idQuestion, value),
+            onToggleMultiple: (value) =>
+                _toggleMultipleOption(question.idQuestion, value),
+            onTextChanged: (value) =>
+                _setTextAnswer(question.idQuestion, value),
           );
         }),
         const SizedBox(height: 8),
@@ -202,9 +330,7 @@ class _FormAnswerScreenState extends State<FormAnswerScreen> {
               backgroundColor: AppTheme.primary,
               minimumSize: const Size.fromHeight(52),
             ),
-            child: Text(
-              _sending ? 'Enviando...' : 'Enviar respostas',
-            ),
+            child: Text(_sending ? 'Enviando...' : 'Enviar respostas'),
           ),
         ),
       ],
@@ -217,13 +343,19 @@ class _QuestionBlock extends StatelessWidget {
     required this.index,
     required this.question,
     required this.selectedValue,
-    required this.onSelect,
+    required this.selectedValues,
+    required this.onSelectSingle,
+    required this.onToggleMultiple,
+    required this.onTextChanged,
   });
 
   final int index;
   final Question question;
   final String selectedValue;
-  final ValueChanged<String> onSelect;
+  final Set<String> selectedValues;
+  final ValueChanged<String> onSelectSingle;
+  final ValueChanged<String> onToggleMultiple;
+  final ValueChanged<String> onTextChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -231,7 +363,7 @@ class _QuestionBlock extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 20),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surfaceCard,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppTheme.primarySoft),
         boxShadow: AppTheme.cardShadow,
@@ -261,71 +393,178 @@ class _QuestionBlock extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  question.text,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.textPrimary,
-                    height: 1.35,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      question.text,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textPrimary,
+                        height: 1.35,
+                      ),
+                    ),
+                    if (question.allowsMultipleSelection) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        'Selecione uma ou mais opções',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppTheme.textSecondary.withValues(alpha: 0.9),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ],
           ),
           const SizedBox(height: 14),
-          if (question.type == 'MULTIPLE_CHOICE')
-            ...question.options.map((option) {
-              final selected = selectedValue == option.text;
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: InkWell(
-                  onTap: () => onSelect(option.text),
+          if (question.showsChoiceOptions && question.allowsMultipleSelection)
+            ...question.options.map(
+              (option) => _ChoiceTile(
+                label: option.displayLabel,
+                selected: selectedValues.contains(option.displayLabel),
+                multiple: true,
+                onTap: () => onToggleMultiple(option.displayLabel),
+              ),
+            )
+          else if (question.showsChoiceOptions)
+            ...question.options.map(
+              (option) => _ChoiceTile(
+                label: option.displayLabel,
+                selected: selectedValue == option.displayLabel,
+                multiple: false,
+                onTap: () => onSelectSingle(option.displayLabel),
+              ),
+            )
+          else if (question.isChoiceType)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppTheme.danger.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: AppTheme.errorText.withValues(alpha: 0.4),
+                ),
+              ),
+              child: Text(
+                'Opções desta pergunta não foram carregadas (${question.type}).',
+                style: const TextStyle(color: AppTheme.errorText, fontSize: 14),
+              ),
+            )
+          else if (question.isOpenText)
+            TextField(
+              onChanged: onTextChanged,
+              maxLines:
+                  question.normalizedType.contains('LONG') ||
+                      question.normalizedType == 'TEXTAREA'
+                  ? 4
+                  : 1,
+              style: const TextStyle(color: AppTheme.textPrimary),
+              cursorColor: AppTheme.primary,
+              decoration: InputDecoration(
+                hintText: 'Digite sua resposta',
+                hintStyle: const TextStyle(color: AppTheme.textSecondary),
+                filled: true,
+                fillColor: AppTheme.inputFill,
+                border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 13,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected ? AppTheme.primarySoft : AppTheme.background,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: selected ? AppTheme.primary : AppTheme.primaryMuted.withValues(alpha: 0.35),
-                        width: selected ? 2 : 1,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          selected
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_off,
-                          size: 20,
-                          color: selected ? AppTheme.primary : AppTheme.textMuted,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            option.text,
-                            style: TextStyle(
-                              color: selected
-                                  ? AppTheme.primaryDark
-                                  : AppTheme.textPrimary,
-                              fontWeight:
-                                  selected ? FontWeight.w600 : FontWeight.normal,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                  borderSide: BorderSide(
+                    color: AppTheme.primaryMuted.withValues(alpha: 0.35),
                   ),
                 ),
-              );
-            }),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: AppTheme.primaryMuted.withValues(alpha: 0.35),
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(
+                    color: AppTheme.primary,
+                    width: 2,
+                  ),
+                ),
+              ),
+            )
+          else
+            Text(
+              'Tipo de pergunta não suportado: ${question.type}',
+              style: const TextStyle(color: AppTheme.textSecondary),
+            ),
         ],
+      ),
+    );
+  }
+}
+
+class _ChoiceTile extends StatelessWidget {
+  const _ChoiceTile({
+    required this.label,
+    required this.selected,
+    required this.multiple,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final bool multiple;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          decoration: BoxDecoration(
+            color: selected ? AppTheme.primarySoft : AppTheme.inputFill,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected
+                  ? AppTheme.primary
+                  : AppTheme.primaryMuted.withValues(alpha: 0.35),
+              width: selected ? 2 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                multiple
+                    ? (selected
+                          ? Icons.check_box
+                          : Icons.check_box_outline_blank)
+                    : (selected
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_off),
+                size: 20,
+                color: selected ? AppTheme.primary : AppTheme.textMuted,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: selected
+                        ? AppTheme.primaryLight
+                        : AppTheme.textPrimary,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

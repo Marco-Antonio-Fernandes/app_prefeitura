@@ -46,8 +46,15 @@ class NotificationProvider extends ChangeNotifier {
 
     if (_enabled && !kIsWeb) {
       await _localNotifications.requestPermission();
-      await BackgroundWorker.schedule();
+      await BackgroundWorker.scheduleAll();
     }
+  }
+
+  Future<void> scheduleBackgroundMonitoring() async {
+    if (!_enabled || kIsWeb) return;
+    await _localNotifications.requestPermission();
+    await BackgroundWorker.scheduleAll();
+    await BackgroundWorker.runImmediateSync();
   }
 
   Future<void> setEnabled(bool value) async {
@@ -57,9 +64,9 @@ class NotificationProvider extends ChangeNotifier {
 
     if (value && !kIsWeb) {
       await _localNotifications.requestPermission();
-      await BackgroundWorker.schedule();
+      await BackgroundWorker.scheduleAll();
     } else {
-      await BackgroundWorker.cancel();
+      await BackgroundWorker.cancelAll();
     }
   }
 
@@ -122,8 +129,8 @@ class NotificationProvider extends ChangeNotifier {
     final notification = AppNotification(
       id: 'account_approved_${now.millisecondsSinceEpoch}',
       formId: '',
-      title: 'Conta aprovada',
-      message: 'Sua conta foi validada pela prefeitura. Você já pode entrar!',
+      title: 'Conta liberada!',
+      message: 'Sua conta foi aprovada. Toque aqui para entrar no Paranavaí Sem Dor.',
       createdAt: now,
       type: NotificationType.accountApproved,
     );
@@ -138,6 +145,7 @@ class NotificationProvider extends ChangeNotifier {
         title: notification.title,
         body: notification.message,
         payload: 'accountApproved',
+        isApproval: true,
       );
     }
 

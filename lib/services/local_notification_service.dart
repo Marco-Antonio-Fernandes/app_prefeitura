@@ -16,8 +16,14 @@ class LocalNotificationService {
   static const _channelDescription =
       'Avisos de validação de conta e formulários';
 
+  static const _approvalChannelId = 'paranavai_sem_dor_approval';
+  static const _approvalChannelName = 'Conta liberada';
+  static const _approvalChannelDescription =
+      'Aviso imediato quando sua conta for aprovada';
+
   Future<void> init({
     void Function(String? payload)? onTap,
+    bool requestPermission = true,
   }) async {
     if (_initialized) return;
 
@@ -42,15 +48,32 @@ class LocalNotificationService {
       final android =
           _plugin.resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin>();
+
       await android?.createNotificationChannel(
         const AndroidNotificationChannel(
           _channelId,
           _channelName,
           description: _channelDescription,
           importance: Importance.high,
+          playSound: true,
+          enableVibration: true,
         ),
       );
-      await android?.requestNotificationsPermission();
+
+      await android?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          _approvalChannelId,
+          _approvalChannelName,
+          description: _approvalChannelDescription,
+          importance: Importance.max,
+          playSound: true,
+          enableVibration: true,
+        ),
+      );
+
+      if (requestPermission) {
+        await android?.requestNotificationsPermission();
+      }
     }
 
     _initialized = true;
@@ -81,23 +104,33 @@ class LocalNotificationService {
     required String title,
     required String body,
     String? payload,
+    bool isApproval = false,
   }) async {
     if (kIsWeb) return;
-    if (!_initialized) await init();
+    if (!_initialized) await init(requestPermission: false);
 
-    const details = NotificationDetails(
+    final details = NotificationDetails(
       android: AndroidNotificationDetails(
-        _channelId,
-        _channelName,
-        channelDescription: _channelDescription,
-        importance: Importance.high,
-        priority: Priority.high,
+        isApproval ? _approvalChannelId : _channelId,
+        isApproval ? _approvalChannelName : _channelName,
+        channelDescription:
+            isApproval ? _approvalChannelDescription : _channelDescription,
+        importance: isApproval ? Importance.max : Importance.high,
+        priority: isApproval ? Priority.max : Priority.high,
         icon: '@mipmap/ic_launcher',
+        playSound: true,
+        enableVibration: true,
+        visibility: NotificationVisibility.public,
+        category: isApproval
+            ? AndroidNotificationCategory.status
+            : AndroidNotificationCategory.reminder,
       ),
       iOS: DarwinNotificationDetails(
         presentAlert: true,
         presentBadge: true,
         presentSound: true,
+        interruptionLevel:
+            isApproval ? InterruptionLevel.timeSensitive : InterruptionLevel.active,
       ),
     );
 

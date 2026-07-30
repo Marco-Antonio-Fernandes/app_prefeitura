@@ -7,6 +7,7 @@ import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/api_errors.dart';
 import '../../utils/cpf_utils.dart';
+import '../../widgets/app_logo.dart';
 import '../../widgets/generic_input.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -105,12 +106,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: AppTheme.gradientBackground,
-        ),
-        child: SafeArea(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppTheme.logoBackground,
+        body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
@@ -118,46 +118,16 @@ class _LoginScreenState extends State<LoginScreen> {
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: Column(
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: Image.asset(
-                        'assets/images/app_icon.png',
-                        height: 140,
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) => const Icon(
-                          Icons.favorite_outline,
-                          size: 80,
-                          color: AppTheme.primary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Paranavaí Sem Dor',
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.primaryDark,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Entre com seu CPF',
-                      style: TextStyle(
-                        color: AppTheme.textSecondary,
-                        fontSize: 15,
-                      ),
+                    const AppBrandHeader(
+                      logoWidth: 280,
+                      showTitle: false,
+                      onDarkBackground: true,
+                      subtitle: 'Entre com seu CPF',
                     ),
                     const SizedBox(height: 36),
                     Container(
                       padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppTheme.primarySoft),
-                        boxShadow: AppTheme.cardShadow,
-                      ),
+                      decoration: AppTheme.formCardDecoration,
                       child: Column(
                         children: [
                           GenericInput(
@@ -214,7 +184,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 16),
                     TextButton(
                       onPressed: () => context.go('/auth/register'),
-                      child: const Text('Não tenho conta — Cadastrar'),
+                      child: Text(
+                        'Não tenho conta — Cadastrar',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.85),
+                        ),
+                      ),
                     ),
                   ],
                 ),

@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.prefeitura" "\0"
-            VALUE "FileDescription", "voz_do_povo" "\0"
+            VALUE "FileDescription", "Paranavaí Sem Dor" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "voz_do_povo" "\0"
+            VALUE "InternalName", "paranavai_sem_dor" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.prefeitura. All rights reserved." "\0"
-            VALUE "OriginalFilename", "voz_do_povo.exe" "\0"
-            VALUE "ProductName", "voz_do_povo" "\0"
+            VALUE "OriginalFilename", "paranavai_sem_dor.exe" "\0"
+            VALUE "ProductName", "Paranavaí Sem Dor" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

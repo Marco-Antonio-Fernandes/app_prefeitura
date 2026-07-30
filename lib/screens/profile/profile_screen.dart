@@ -154,7 +154,7 @@ class _PrivacyDataSection extends StatelessWidget {
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppTheme.surfaceCard,
           borderRadius: BorderRadius.circular(20),
           boxShadow: AppTheme.cardShadow,
         ),
@@ -365,7 +365,7 @@ class _PrivacyDataSection extends StatelessWidget {
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: AppTheme.surfaceCard,
                         ),
                       )
                     : const Text('Excluir conta'),
@@ -445,7 +445,7 @@ class _PrivacyDataSection extends StatelessWidget {
         const SizedBox(height: 12),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppTheme.surfaceCard,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppTheme.primarySoft),
             boxShadow: AppTheme.cardShadow,
@@ -583,7 +583,7 @@ class _UserCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surfaceCard,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppTheme.primarySoft),
         boxShadow: AppTheme.cardShadow,
@@ -612,7 +612,7 @@ class _UserCard extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 32,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: AppTheme.surfaceCard,
               ),
             ),
           ),
@@ -677,7 +677,7 @@ class _AnsweredFormTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surfaceCard,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppTheme.primarySoft),
         boxShadow: AppTheme.cardShadow,
