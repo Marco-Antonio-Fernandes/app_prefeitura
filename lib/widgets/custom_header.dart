@@ -18,10 +18,10 @@ class HeaderMenu extends StatelessWidget {
     final action = await showMenu<String>(
       context: context,
       elevation: 12,
-      color: AppTheme.surfaceCard,
+      color: AppTheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppTheme.primarySoft),
+        side: const BorderSide(color: AppTheme.border),
       ),
       position: RelativeRect.fromLTRB(
         offset.dx + size.width - menuWidth,
@@ -55,7 +55,7 @@ class HeaderMenu extends StatelessWidget {
     String label, {
     Color? color,
   }) {
-    final itemColor = color ?? AppTheme.textPrimary;
+    final itemColor = color ?? AppTheme.ink;
     return PopupMenuItem<String>(
       value: value,
       child: Row(
@@ -78,23 +78,22 @@ class HeaderMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppTheme.surfaceCard.withValues(alpha: 0.95),
+      color: AppTheme.surfaceElevated,
       shape: const CircleBorder(),
-      elevation: 2,
-      shadowColor: Colors.black.withValues(alpha: 0.35),
       child: InkWell(
         onTap: () => _openMenu(context),
         customBorder: const CircleBorder(),
         child: const SizedBox(
           width: 40,
           height: 40,
-          child: Icon(Icons.menu, size: 18, color: AppTheme.primary),
+          child: Icon(Icons.menu, size: 18, color: AppTheme.brand),
         ),
       ),
     );
   }
 }
 
+/// Header sem gradiente azul — mesma cor do fundo (sem “vazamento” nos cantos).
 class CustomHeader extends StatelessWidget {
   const CustomHeader({super.key});
 
@@ -103,51 +102,26 @@ class CustomHeader extends StatelessWidget {
     final user = context.watch<AuthProvider>().user;
     final initial = (user?.name.isNotEmpty == true)
         ? user!.name[0].toUpperCase()
-        : 'R';
+        : 'M';
 
     final unread = context.watch<NotificationProvider>().unreadCount;
 
     return Container(
-      decoration: const BoxDecoration(
-        gradient: AppTheme.gradientHeader,
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x330D47A1),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+      color: AppTheme.background,
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       child: SafeArea(
         bottom: false,
         child: Row(
           children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.5),
-                  width: 2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.primaryDark.withValues(alpha: 0.25),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              alignment: Alignment.center,
+            CircleAvatar(
+              radius: 26,
+              backgroundColor: AppTheme.surfaceElevated,
               child: Text(
                 initial,
                 style: const TextStyle(
-                  fontSize: 22,
+                  fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.primary,
+                  color: AppTheme.brand,
                 ),
               ),
             ),
@@ -158,19 +132,13 @@ class CustomHeader extends StatelessWidget {
                 children: [
                   Text(
                     'Olá,',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.85),
-                      fontSize: 14,
-                    ),
+                    style: AppTheme.bodyStyle(color: AppTheme.neutral, size: 14),
                   ),
                   Text(
                     user?.name ?? 'Visitante',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.3,
-                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.titleStyle(size: 18),
                   ),
                 ],
               ),
@@ -179,10 +147,8 @@ class CustomHeader extends StatelessWidget {
               clipBehavior: Clip.none,
               children: [
                 Material(
-                  color: AppTheme.surfaceCard.withValues(alpha: 0.95),
+                  color: AppTheme.surfaceElevated,
                   shape: const CircleBorder(),
-                  elevation: 2,
-                  shadowColor: Colors.black.withValues(alpha: 0.35),
                   child: InkWell(
                     onTap: () => context.push('/notifications'),
                     customBorder: const CircleBorder(),
@@ -192,7 +158,7 @@ class CustomHeader extends StatelessWidget {
                       child: Icon(
                         Icons.notifications_outlined,
                         size: 20,
-                        color: AppTheme.primary,
+                        color: AppTheme.brand,
                       ),
                     ),
                   ),

@@ -23,7 +23,7 @@ class AppRouter {
   final AuthProvider authProvider;
 
   /// TEMP: liberar app sem login para preview de layout. Remover depois.
-  static const bypassAuth = true;
+  static const bypassAuth = false;
 
   late final GoRouter router = GoRouter(
     initialLocation: bypassAuth ? '/home' : '/auth/login',

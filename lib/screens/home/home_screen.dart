@@ -80,24 +80,17 @@ class _HomeScreenState extends State<HomeScreen> {
     final dateFormat = DateFormat('dd/MM/yyyy');
 
     return Scaffold(
-      backgroundColor: AppTheme.primaryDark,
+      backgroundColor: AppTheme.background,
       body: Column(
         children: [
           const CustomHeader(),
           Expanded(
-            child: Container(
-              decoration: const BoxDecoration(
-                color: AppTheme.background,
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(28),
-                ),
-              ),
-              child: RefreshIndicator(
+            child: RefreshIndicator(
                 color: AppTheme.primary,
                 backgroundColor: AppTheme.surfaceCard,
                 onRefresh: _fetchForms,
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
                   children: [
                     _SectionTitle(
                       title: 'Acesso Rápido',
@@ -209,7 +202,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
-            ),
           ),
         ],
       ),

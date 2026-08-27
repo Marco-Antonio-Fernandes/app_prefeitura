@@ -124,9 +124,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   children: [
                     const AppBrandHeader(
                       logoWidth: 240,
-                      title: 'Criar conta',
-                      showTitle: true,
-                      onDarkBackground: false,
+                      showTitle: false,
                       subtitle:
                           'Após o cadastro, aguarde a validação. Você será notificado no celular quando liberado.',
                     ),

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// Logo do app — imagem pura, sem moldura (fundo preto do PNG integra com a tela).
+/// Logo oficial — faixa roxa + “Paranavaí Sem Dor” (só imagem, sem texto duplicado).
 class AppLogo extends StatelessWidget {
   const AppLogo({
     super.key,
@@ -14,15 +14,22 @@ class AppLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Image.asset(
-      'assets/images/app_icon.png',
+      'assets/images/logo_paranavai.png',
       width: width,
       fit: BoxFit.contain,
       filterQuality: FilterQuality.high,
-      errorBuilder: (context, error, stackTrace) => Icon(
-        Icons.health_and_safety_outlined,
-        size: width * 0.4,
-        color: AppTheme.primary,
-      ),
+      errorBuilder: (context, error, stackTrace) {
+        return Image.asset(
+          'assets/images/app_icon.png',
+          width: width,
+          fit: BoxFit.contain,
+          errorBuilder: (_, _, _) => Icon(
+            Icons.health_and_safety_outlined,
+            size: width * 0.35,
+            color: AppTheme.brand,
+          ),
+        );
+      },
     );
   }
 }
@@ -67,22 +74,9 @@ class AppBrandHeader extends StatelessWidget {
               height: 1.1,
             ),
           ),
-        ] else if (showTitle && title == null && !onDarkBackground) ...[
-          const SizedBox(height: 16),
-          Text(
-            'Paranavaí Sem Dor',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-              color: titleColor,
-              letterSpacing: -0.5,
-              height: 1.1,
-            ),
-          ),
         ],
         if (subtitle != null) ...[
-          SizedBox(height: showTitle && (title != null || !onDarkBackground) ? 8 : 20),
+          SizedBox(height: showTitle && title != null ? 8 : 12),
           Text(
             subtitle!,
             textAlign: TextAlign.center,

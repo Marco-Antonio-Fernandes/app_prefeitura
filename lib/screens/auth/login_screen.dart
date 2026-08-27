@@ -7,6 +7,7 @@ import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/api_errors.dart';
 import '../../utils/cpf_utils.dart';
+import '../../widgets/app_logo.dart';
 import '../../widgets/generic_input.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -118,12 +119,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('PVAI Sem Dor', style: AppTheme.displayStyle(size: 32)),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Prefeitura de Paranavaí · UNIPAR',
-                      style: AppTheme.labelStyle(),
-                    ),
+                    const Center(child: AppLogo(width: 280)),
                     const SizedBox(height: 28),
                     Container(
                       padding: const EdgeInsets.all(22),
@@ -181,37 +177,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ),
                                     )
                                   : const Text('Entrar'),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Row(
-                            children: [
-                              const Expanded(child: Divider()),
-                              Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 12),
-                                child: Text('ou', style: AppTheme.labelStyle()),
-                              ),
-                              const Expanded(child: Divider()),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton(
-                              onPressed: () {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Login gov.br — layout pronto, integração depois.',
-                                    ),
-                                  ),
-                                );
-                              },
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size.fromHeight(48),
-                              ),
-                              child: const Text('Entrar com gov.br'),
                             ),
                           ),
                         ],
